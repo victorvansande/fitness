@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fitness hub</title>
+<meta name="description" content="Een rustige hub voor krachttraining: per oefening je aantal sets en je beste set, een lichaam dat meekleurt en advies volgens vaste regels.">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#faf0e4">
+<meta name="apple-mobile-web-app-title" content="Fitness hub">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/figtree-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="spring" href="#vandaag">Naar de inhoud</a>
+<header class="nav">
+  <a class="brand" href="#vandaag">fitness<span class="who">hub</span></a>
+  <span class="demo-label" id="demo-label" hidden>demo</span>
+  <span class="stand" id="stand" role="status"></span>
+  <a class="tandwiel" href="#instellingen" aria-label="Instellingen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8Z"/><path d="m19.6 14.2.1-.4a8 8 0 0 0 0-3.6l1.6-1.3-1.9-3.3-2 .7a8 8 0 0 0-3.1-1.8L14 2.4h-4l-.4 2.1a8 8 0 0 0-3 1.8l-2-.7-2 3.3 1.7 1.3a8 8 0 0 0 0 3.6l-1.7 1.3 2 3.3 2-.7a8 8 0 0 0 3 1.8l.4 2.1h4l.4-2.1a8 8 0 0 0 3-1.8l2 .7 2-3.3-1.8-1.2Z"/></svg></a>
+  <nav class="toc" id="toc" aria-label="Hoofdstukken">
+    <a href="#vandaag">Training</a><a href="#lichaam">Lichaam</a><a href="#gewichten">Gewichten</a><a href="#mijlpalen">Mijlpalen</a><a href="#verloop">Verloop</a><a href="#maand">Maand</a><i aria-hidden="true"></i><a href="#kennis" class="apart">Kennis</a>
+  </nav>
+</header>
+
+<main>
+<div id="w-hub">
+  <section id="vandaag">
+    <div class="kop">
+      <p class="over" id="v-over"></p>
+      <h1 id="v-titel" tabindex="-1">Even laden.</h1>
+      <p class="lede" id="v-lede"></p>
+      <div class="doe" id="v-doe"></div>
+    </div>
+    <div id="sessie" hidden></div>
+    <button class="reeks" id="reeks" data-doe="reeks" data-f="reeks"></button>
+    <div class="panel" id="klaar" hidden></div>
+    <div class="panel" id="wacht" hidden></div>
+  </section>
+
+  <section class="chapter" id="lichaam">
+    <div class="sec-head"><h2 id="l-titel">Je lichaam</h2><p id="l-lede"></p></div>
+    <div class="kaart">
+      <div class="lijf"><div class="seg" id="l-dagen" role="group" aria-label="Periode"></div><div class="figuren" id="l-fig"></div><div class="schaal" aria-hidden="true"><i></i><p><span>geen sets</span><span>4, het minimum</span><span>10 per week</span></p></div><p class="what sleutel" id="l-sleutel"><i aria-hidden="true"></i>Gestippeld: loopt achter op je weekplan</p></div>
+      <div class="zij"><div class="panel" id="l-op"></div><div class="panel" id="l-spier"><select id="l-kies" data-f="l-kies" aria-label="Kies een spier"></select><div id="l-cijfers" aria-live="polite"></div></div></div>
+    </div>
+  </section>
+
+  <section class="chapter" id="gewichten">
+    <div class="sec-head"><h2>Je max per oefening</h2><p>De stippellijn is waar je begon. Rechts daarvan zie je hoeveel je sindsdien steeg, en onder je max wat de volgende stap is.</p></div>
+    <div class="gw" id="gw"></div>
+  </section>
+
+  <section class="chapter" id="mijlpalen">
+    <div class="sec-head"><h2>Je mijlpalen</h2></div>
+    <div class="grid" id="mijl-l"></div>
+  </section>
+
+  <section class="chapter" id="verloop">
+    <div class="sec-head"><h2>Hoe het loopt</h2></div>
+    <div class="panel" id="advies"></div>
+    <div class="tiles" id="tegels"></div>
+    <div class="sec-head tussen"><h3 class="h3g" id="ver-titel">Sets per spiergroep</h3><p id="ver-lede">Raakt een golf de stippellijn, dan haalde je die week je geplande sets. Rechts staat je gemiddelde van de laatste vier volle weken.</p></div>
+    <div class="chart" id="c-golf"></div>
+    <div class="grid g2">
+      <div class="panel"><h3>Je trainingen</h3><p class="what">Een kolom per week. Een grotere stip is een training met meer sets.</p><div class="chart" id="c-kalender"></div></div>
+      <div class="panel"><h3 id="k-titel">Je kracht</h3><p class="what">Het gemiddelde van al je oefeningen, elk vergeleken met de eerste keer dat je ze invulde.</p><div class="chart" id="c-kracht"></div></div>
+    </div>
+    <div class="panel" id="slaap" hidden><h3 id="s-titel"></h3><p class="what">Gemiddelde slaapduur per week, uit je Fitbit.</p><div class="chart" id="c-slaap"></div></div>
+  </section>
+
+  <section class="chapter" id="maand">
+    <div class="sec-head"><h2 id="m-titel">Vijf vragen per maand</h2><p>Zo weet de hub ook wat je sets niet vertellen. Het duurt geen minuut.</p></div>
+    <div class="grid g2"><form class="panel vragen" id="m-form"></form><div class="panel" id="m-verloop"></div></div>
+    <div class="panel fitbit" id="fitbit"></div>
+  </section>
+</div>
+
+<section id="kennis" class="blad" hidden>
+  <div class="sec-head"><h1 class="h2">Wat het onderzoek zegt</h1><p>De regels van deze hub volgen uit dit overzicht. Bij elk stuk staat hoe zeker het is.</p></div>
+  <div class="kennis" id="kennis-l"></div>
+  <h2 class="klein">Bronnen</h2>
+  <ul class="bronnen" id="bronnen"></ul>
+</section>
+
+<section id="instellingen" class="blad" hidden>
+  <div class="sec-head"><h1 class="h2">Instellingen</h1></div>
+  <div class="grid g2" id="inst"></div>
+</section>
+</main>
+
+<footer><p>Fitness hub van <a href="https://victorvansande.be/">Victor Van Sande</a>. <span id="voet"></span></p></footer>
+
+<dialog id="venster" aria-labelledby="venster-t"><div id="venster-in"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<noscript><p style="padding:24px">Deze hub heeft JavaScript nodig.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

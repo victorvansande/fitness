@@ -1,0 +1,4 @@
+node_modules/
+fitness*.json
+*.zip
+*.csv

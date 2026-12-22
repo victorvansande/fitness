@@ -1,0 +1,73 @@
+// Opslag: eerst op dit toestel (localStorage), daarna in een privé-repo op GitHub.
+// Alles is een lijst van losse items met een id en een tijdstempel (t). Zo kunnen twee toestellen
+// tegelijk iets toevoegen: samenvoegen houdt van elk item de laatste versie. Wissen is een item met x: 1.
+import { PROFIEL, OEF } from './data.js';
+const K = 'fitness-data-v1', C = 'fitness-koppeling-v1', V = 'fitness-vuil-v1', N = 'fitness-concept-v1';
+export const BESTAND = 'fitness.json';
+export const leeg = () => ({ v: 1, profiel: { ...structuredClone(PROFIEL), t: 0 }, tr: [], gw: [], mnd: [], pz: [], sl: {}, slt: 0 });
+
+export function vul(d) {
+  const L = leeg(); if (!d || typeof d !== 'object') return L;
+  return { v: 1, profiel: { ...L.profiel, ...d.profiel, budget: { ...L.profiel.budget, ...d.profiel?.budget } }, tr: d.tr || [], gw: d.gw || [], mnd: d.mnd || [], pz: d.pz || [], sl: d.sl || {}, slt: d.slt || 0 };
+}
+export function voegSamen(a, b) {
+  const lijst = k => { const m = new Map(); for (const x of [...a[k], ...b[k]]) { const y = m.get(x.id); if (!y || (x.t || 0) > (y.t || 0)) m.set(x.id, x); } return [...m.values()].sort((x, y) => x.id < y.id ? -1 : 1); };
+  const [oud, nieuw] = (a.slt || 0) > (b.slt || 0) ? [b, a] : [a, b];
+  return { v: 1, profiel: (a.profiel.t || 0) >= (b.profiel.t || 0) ? a.profiel : b.profiel, tr: lijst('tr'), gw: lijst('gw'), mnd: lijst('mnd'), pz: lijst('pz'), sl: { ...oud.sl, ...nieuw.sl }, slt: Math.max(a.slt || 0, b.slt || 0) };
+}
+// Vaste volgorde van sleutels, zodat twee gelijke toestanden ook gelijke tekst geven.
+export const tekst = S => JSON.stringify(S, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v, 1);
+
+const lees = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const zet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch { return false; } };
+export const lokaal = () => { const d = lees(K); return d ? vul(d) : null; };
+export const bewaarLokaal = S => zet(K, tekst(S));
+export const wisLokaal = () => [K, C, V, N].forEach(k => zet(k, null));
+export const koppeling = () => lees(C);
+// De training die nog loopt: enkel op dit toestel, tot je ze eindigt.
+export const concept = c => { if (c !== undefined) return zet(N, c); const d = lees(N); return d && d.d && Array.isArray(d.l) ? { ...d, l: d.l.filter(x => OEF[x.o]) } : null; };
+export const zetKoppeling = c => zet(C, c);
+
+/* Een koppelcode bevat de eigenaar, de repo en de sleutel. Ze gaat via een QR-code of klembord naar een tweede toestel. */
+export const code = c => 'fh1.' + btoa(JSON.stringify([c.eigenaar, c.repo, c.sleutel])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export function leesCode(s) {
+  const m = /fh1\.([\w-]+)/.exec(s || ''); if (!m) return null;
+  try { const [eigenaar, repo, sleutel] = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))); return eigenaar && repo && sleutel ? { eigenaar, repo, sleutel } : null; } catch { return null; }
+}
+
+const b64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 8192) r += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(r); };
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+class Fout extends Error { constructor(soort) { super(soort); this.soort = soort; } }
+async function api(c, opt = {}, pad = `/contents/${BESTAND}`) {
+  let r;
+  try { r = await fetch(`https://api.github.com/repos/${encodeURIComponent(c.eigenaar)}/${encodeURIComponent(c.repo)}${pad}`, { cache: 'no-store', ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${c.sleutel}`, 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } }); }
+  catch { throw new Fout('offline'); }
+  if (r.status === 401) throw new Fout('sleutel');
+  if (r.status === 403 || r.status === 429) throw new Fout('geweigerd');
+  if (r.status === 409 || r.status === 422 && opt.method === 'PUT') throw new Fout('conflict');
+  if (r.status === 404) throw new Fout('weg');
+  if (!r.ok) throw new Fout('server');
+  return r.json();
+}
+export async function controleer(c) {
+  const r = await api(c, {}, '');
+  if (!r.private) throw new Fout('openbaar');       // gezondheidsgegevens nooit in een openbare repo
+  if (r.permissions && r.permissions.push === false) throw new Fout('geweigerd');
+}
+async function haal(c) {
+  try { const r = await api(c); return { S: vul(JSON.parse(unb64(r.content))), sha: r.sha }; }
+  catch (e) { if (e.soort === 'weg') return { S: null, sha: undefined }; if (e instanceof SyntaxError) throw new Fout('bestand'); throw e; }
+}
+/* Gelijkzetten: ophalen, samenvoegen, en enkel schrijven als er iets nieuws is. Schrijft een ander toestel er net
+   tussen, dan weigert GitHub (409) en begint het opnieuw. */
+export async function zetGelijk(c, geef, neem) {
+  for (let i = 0; i < 4; i++) {
+    const { S: ver, sha } = await haal(c), hier = geef(), samen = ver ? voegSamen(hier, ver) : hier, t = tekst(samen);
+    if (t !== tekst(hier)) neem(samen);
+    if (ver && t === tekst(ver)) return;
+    try { await api(c, { method: 'PUT', body: JSON.stringify({ message: 'Bijgewerkt vanuit de hub', content: b64(t + '\n'), sha }) }); if (tekst(geef()) === t) return; }
+    catch (e) { if (e.soort !== 'conflict') throw e; }
+  }
+  throw new Fout('conflict');
+}
+export const vuil = v => v === undefined ? !!lees(V) : zet(V, v ? 1 : null);
