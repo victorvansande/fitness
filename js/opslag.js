@@ -2,7 +2,7 @@
 // Alles is een lijst van losse items met een id en een tijdstempel (t). Zo kunnen twee toestellen
 // tegelijk iets toevoegen: samenvoegen houdt van elk item de laatste versie. Wissen is een item met x: 1.
 import { PROFIEL, OEF } from './data.js';
-const K = 'fitness-data-v1', C = 'fitness-koppeling-v1', V = 'fitness-vuil-v1', N = 'fitness-concept-v1';
+const K = 'fitness-data-v1', C = 'fitness-koppeling-v1', V = 'fitness-vuil-v1', N = 'fitness-concept-v1', B = 'fitness-kopie-v1';
 export const BESTAND = 'fitness.json';
 export const leeg = () => ({ v: 1, profiel: { ...structuredClone(PROFIEL), t: 0 }, tr: [], gw: [], mnd: [], pz: [], sl: {}, slt: 0 });
 
@@ -22,11 +22,13 @@ const lees = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { 
 const zet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch { return false; } };
 export const lokaal = () => { const d = lees(K); return d ? vul(d) : null; };
 export const bewaarLokaal = S => zet(K, tekst(S));
-export const wisLokaal = () => [K, C, V, N].forEach(k => zet(k, null));
+export const wisLokaal = () => [K, C, V, N, B].forEach(k => zet(k, null));
 export const koppeling = () => lees(C);
 // De training die nog loopt: enkel op dit toestel, tot je ze eindigt.
 export const concept = c => { if (c !== undefined) return zet(N, c); const d = lees(N); return d && d.d && Array.isArray(d.l) ? { ...d, l: d.l.filter(x => OEF[x.o]) } : null; };
 export const zetKoppeling = c => zet(C, c);
+// Wanneer dit toestel het laatst een kopie bewaarde (d, en ms voor wat er sindsdien bijkwam) en vanaf wanneer de hub er weer naar vraagt (na).
+export const kopie = k => k === undefined ? lees(B) : zet(B, k);
 
 /* Een koppelcode bevat de eigenaar, de repo en de sleutel. Ze gaat via een QR-code of klembord naar een tweede toestel. */
 export const code = c => 'fh1.' + btoa(JSON.stringify([c.eigenaar, c.repo, c.sleutel])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

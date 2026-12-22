@@ -100,6 +100,9 @@ main{max-width:1240px;margin:0 auto;padding:0 40px 90px}
 .datum{margin-bottom:12px;display:flex;align-items:center;gap:14px}.datum .lab{margin:0}.datum input{width:auto}
 #vandaag>#klaar{margin-top:28px}#klaar h2{font-size:24px}#klaar .rijtje{margin-top:16px;gap:10px 14px}#klaar .uit{margin:10px 0 0}
 #wacht .vond{margin-top:10px}
+#bewaar p{margin-top:6px;max-width:62ch}#koppelen form{margin-top:18px}
+#bewaar .rijtje{margin-top:14px;gap:10px 22px}
+#begin{margin-top:26px}@media(max-width:600px){#begin{margin-top:18px;padding:22px 20px}#begin .kn{width:100%}}
 .pm{display:flex;align-items:center;gap:4px}
 .pm b{min-width:26px;text-align:center;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
 .pm button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--axis);background:rgba(255,255,255,.7);font-size:22px;line-height:1;display:grid;place-items:center}

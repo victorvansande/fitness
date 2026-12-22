@@ -24,7 +24,8 @@ function begin() {
   koppel = forceerDemo ? null : O.koppeling(); const l = forceerDemo ? null : O.lokaal();
   demo = !koppel && !l; S = demo ? maakDemo(vd) : l || O.leeg(); concept = demo ? null : O.concept();
   document.documentElement.classList.toggle('is-demo', demo); $('#demo-label').hidden = !demo;
-  $('#voet').textContent = demo ? 'Alle cijfers op deze pagina zijn verzonnen. Wat je aantikt, wordt niet bewaard.' : 'Je gegevens staan enkel op je eigen toestellen en in je privé-repo.';
+  $('#begin').innerHTML = demo && !forceerDemo ? beginTekst() : ''; if (!demo && !koppel && !O.kopie()) onthoudKopie(0);
+  $('#voet').textContent = demo ? 'Alle cijfers op deze pagina zijn verzonnen. Wat je aantikt, wordt niet bewaard.' : koppel ? 'Je gegevens staan enkel op je eigen toestellen en in je privé-repo.' : 'Je gegevens staan enkel op dit toestel.';
 }
 /* ---------- bewaren en gelijkzetten ---------- */
 function bewaar(boodschap, terug) {
@@ -277,14 +278,33 @@ function tekenKennis() {
 
 /* ---------- instellingen ---------- */
 const SLEUTEL = 'https://github.com/settings/personal-access-tokens/new?name=Fitness+hub&description=Leest+en+schrijft+enkel+je+fitnessgegevens&contents=write&expires_in=366';
+/* Beginnen kan zonder account of sleutel: alles blijft op het toestel. Op een iPhone hoort dat op het beginscherm te gebeuren, want
+   Safari kan de opslag wissen van een pagina die je een week niet opent, en het icoon op het beginscherm heeft een eigen opslag. */
+const iosPagina = navigator.standalone === false && navigator.maxTouchPoints > 1;
+const beginTekst = () => `<h3>Begin je eigen hub</h3>${iosPagina ? `<p>Wat je nu ziet, is een voorbeeld met verzonnen cijfers. Zet de hub eerst op je beginscherm en begin daar.</p><ol><li>Tik op Deel (soms eerst op de drie puntjes) en kies “Zet op beginscherm”.</li><li>Open de hub met het nieuwe icoon.</li></ol><p class="what">Safari kan de gegevens wissen van een pagina die je een week niet opent. Het icoon op je beginscherm houdt ze wel bij, los van Safari.</p><button class="link" data-doe="leeg" style="justify-self:start">Toch hier beginnen</button>`
+  : '<p>Wat je nu ziet, is een voorbeeld met verzonnen cijfers. Je eigen trainingen blijven op dit toestel, zonder account of sleutel.</p><div class="rijtje"><button class="kn vol" data-doe="leeg">Begin op dit toestel</button><button class="kn" data-doe="terug">Kopie inladen</button></div><p class="what">Heb je al een bestand van de hub, laad dat dan in.</p>'}`;
+const zonderDag = d => R.datum(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
+// Zonder koppeling is er geen tweede plek. De hub vraagt daarom om de dertig dagen een kopie, enkel als er iets nieuws in staat.
+const MAAND = 30, onthoudKopie = echt => { O.kopie({ d: vd, ms: Date.now(), echt, na: R.plus(vd, MAAND) }); navigator.storage?.persist?.().catch(() => {}); };
+function tekenBewaar() {
+  $('#begin').hidden = !demo || forceerDemo || !!concept;
+  const e = $('#bewaar'), k = O.kopie(), toon = !demo && !koppel && !concept && k && k.na <= vd && [...S.tr, ...S.gw, ...S.mnd].some(x => (x.t || 0) > (k.echt ? k.ms : 0)); e.hidden = !toon;
+  if (toon) e.innerHTML = `<h3>Bewaar een kopie</h3><p>${k.echt ? `Je laatste kopie is van ${zonderDag(k.d)}.` : 'Je hebt nog geen kopie.'} Alles staat enkel op dit toestel, dus zet het bestand ergens anders, bijvoorbeeld in iCloud.</p><div class="rijtje"><button class="kn" data-doe="kopie" data-f="bewaar">Kopie bewaren</button><button class="link" data-doe="later" data-f="later">Volgende week</button></div>`;
+}
 function tekenInst() {
   const P = S.profiel, pz = R.pauzes(S).sort((a, b) => a.van < b.van ? 1 : -1);
-  const eig = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
-  $('#inst').innerHTML = `<div class="panel inst"><h3>Koppelen met GitHub</h3>${koppel ? `<p>Gekoppeld aan <b>${esc(koppel.eigenaar)}/${esc(koppel.repo)}</b>. <span id="i-stand">${esc(stand)}</span></p><div class="rijtje"><button class="kn" data-doe="gelijk">Nu gelijkzetten</button><button class="kn" data-doe="tweede">Tweede toestel koppelen</button></div><button class="link" data-doe="los" style="justify-self:start">Dit toestel ontkoppelen</button>`
-    : `<p>${voorproef ? 'Dit is een demo, dus koppelen kan hier niet. In de echte hub staan de gegevens in een privé-repo op GitHub: zo tonen gsm en pc hetzelfde, en kan niemand anders ze lezen.' : forceerDemo ? 'Je bekijkt de demo. <a href="./#instellingen">Open de echte hub</a> om te koppelen.' : 'Je gegevens komen in een privé-repo op je eigen GitHub. Zo zien je gsm en je pc hetzelfde, en kan niemand anders ze lezen.'}</p>${forceerDemo ? '' : `<ol><li><a href="${SLEUTEL}" target="_blank" rel="noopener noreferrer">Maak een sleutel op GitHub</a>. Kies bij Repository access voor “Only select repositories” en duid enkel <b>fitness-data</b> aan.</li><li>Kopieer de sleutel en plak hem hieronder. Hij blijft op dit toestel.</li></ol><form id="i-form"><label>Je naam op GitHub<input type="text" name="eigenaar" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(eig)}" required></label><label>Privé-repo<input type="text" name="repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="fitness-data" required></label><label>Sleutel<input type="password" name="sleutel" autocomplete="off" required></label><button class="kn vol">Koppelen</button><p class="fout" id="i-fout" role="alert" hidden></p></form>`}`}</div>
+  const eig = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '', open = $('#koppelen')?.open, kp = O.kopie();
+  const terugKn = '<button class="kn" data-doe="terug">Kopie terugzetten</button>', wisKn = '<button class="link" data-doe="wis" style="justify-self:start">Wis alles op dit toestel</button>';
+  const eerst = koppel ? `<div class="panel inst"><h3>Koppelen met GitHub</h3><p>Gekoppeld aan <b>${esc(koppel.eigenaar)}/${esc(koppel.repo)}</b>. <span id="i-stand">${esc(stand)}</span></p><div class="rijtje"><button class="kn" data-doe="gelijk">Nu gelijkzetten</button><button class="kn" data-doe="tweede">Tweede toestel koppelen</button></div><button class="link" data-doe="los" style="justify-self:start">Dit toestel ontkoppelen</button></div>`
+    : forceerDemo ? `<div class="panel inst"><h3>Je gegevens</h3><p>${voorproef ? 'Dit is een demo: ze bewaart niets. In de echte hub blijven de gegevens op het toestel zelf, en wie op gsm en pc hetzelfde wil zien, koppelt een privé-repo op GitHub.' : 'Je bekijkt de demo. <a href="./">Open de echte hub</a> om zelf te beginnen.'}</p></div>`
+    : demo ? `<div class="panel inst">${beginTekst()}</div>`
+    : `<div class="panel inst"><h3>Je gegevens</h3><p>Alles staat enkel op dit toestel. ${kp?.echt ? `Je laatste kopie is van ${zonderDag(kp.d)}.` : 'Je hebt nog geen kopie.'}</p><p class="what">Een kopie is één bestand met alles erin. Terugzetten vult aan wat ontbreekt en wist niets.</p><div class="rijtje"><button class="kn vol" data-doe="kopie" data-f="kopie">Kopie bewaren</button>${terugKn}</div>${wisKn}</div>`;
+  const laatst = koppel || forceerDemo ? `<div class="panel inst"><h3>Reservekopie</h3><p class="what">Eén bestand met alles erin. Terugzetten vult aan wat ontbreekt en wist niets.</p><div class="rijtje"><button class="kn" data-doe="kopie">Kopie bewaren</button>${terugKn}</div>${demo ? '' : wisKn}</div>`
+    : `<div class="panel inst"><h3>Ook op een tweede toestel</h3><p>Op één toestel heb je dit niet nodig. Wil je op gsm en pc hetzelfde zien, dan bewaart de hub je gegevens in een privé-repo op je eigen GitHub. Daarvoor vraagt GitHub een sleutel.</p><details id="koppelen"${open ? ' open' : ''}><summary>Koppelen met GitHub</summary><ol><li><a href="${SLEUTEL}" target="_blank" rel="noopener noreferrer">Maak een sleutel op GitHub</a>. Kies bij Repository access voor “Only select repositories” en duid enkel <b>fitness-data</b> aan.</li><li>Kopieer de sleutel en plak hem hieronder. Hij blijft op dit toestel.</li></ol><form id="i-form"><label>Je naam op GitHub<input type="text" name="eigenaar" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(eig)}" required></label><label>Privé-repo<input type="text" name="repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="fitness-data" required></label><label>Sleutel<input type="password" name="sleutel" autocomplete="off" required></label><button class="kn vol">Koppelen</button><p class="fout" id="i-fout" role="alert" hidden></p></form></details></div>`;
+  $('#inst').innerHTML = `${eerst}
   <div class="panel inst"><h3>Je week</h3><div><span class="lab">Trainingen per week</span><div class="chips">${[2, 3, 4].map(n => `<button data-doe="doel" data-n="${n}" data-f="doel-${n}" aria-pressed="${P.doel === n}">${n}</button>`).join('')}</div></div><div><span class="lab">Sets per week: ${R.somSets(P.budget)}</span><div class="bud">${GROEPEN.map(([g, n]) => `<div><span class="n">${n}</span><button class="kruis" style="margin:0;font-size:22px" data-doe="bud" data-g="${g}" data-n="-1" data-f="b-${g}" aria-label="${n}: een set minder">−</button><b>${P.budget[g]}</b><button class="kruis" style="margin:0;font-size:22px" data-doe="bud" data-g="${g}" data-n="1" data-f="b+${g}" aria-label="${n}: een set meer">+</button></div>`).join('')}</div></div></div>
   <div class="panel inst"><h3>Kamp, vakantie of ziek</h3><p class="what">Een pauze breekt je reeks niet, en daarna raadt de hub een rustige herstart aan.</p><form id="p-form"><label>Van<input type="date" name="van" value="${vd}" required></label><label>Tot en met<input type="date" name="tot" value="${R.plus(vd, 6)}" required></label><button class="kn">Pauze toevoegen</button></form>${pz.length ? `<ul class="hist">${pz.slice(0, 6).map(p => `<li><span>${kort(p.van)} tot ${kort(p.tot)}</span><button class="link" data-doe="pz-weg" data-id="${esc(p.id)}">Wis</button></li>`).join('')}</ul>` : ''}</div>
-  <div class="panel inst"><h3>Reservekopie</h3><p class="what">Eén bestand met alles erin. Terugzetten vult aan wat ontbreekt en wist niets.</p><div class="rijtje"><button class="kn" data-doe="kopie">Kopie bewaren</button><button class="kn" data-doe="terug">Kopie terugzetten</button></div>${demo ? (forceerDemo ? '' : '<button class="link" data-doe="leeg" style="justify-self:start">Begin leeg op dit toestel, zonder GitHub</button>') : '<button class="link" data-doe="wis" style="justify-self:start">Wis alles op dit toestel</button>'}</div>`;
+  ${laatst}`;
 }
 async function koppelMet(c) {
   await O.controleer(c); let T = demo ? O.lokaal() || O.leeg() : S;
@@ -306,7 +326,7 @@ $('#venster').addEventListener('close', () => { if (terugFocus) document.querySe
 /* ---------- tekenen ---------- */
 function teken() {
   const f = document.activeElement?.dataset?.f;
-  tekenVandaag(); tekenLichaam(); tekenGewichten(); tekenMijlpalen(); tekenOverzicht(); tekenFitbit(); if (!$('#w-hub').hidden) tekenVerloop(); tekenMaand(); tekenInst();
+  tekenVandaag(); tekenLichaam(); tekenGewichten(); tekenMijlpalen(); tekenOverzicht(); tekenFitbit(); if (!$('#w-hub').hidden) tekenVerloop(); tekenMaand(); tekenBewaar(); tekenInst();
   if (f && !$('#venster').open) document.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 }
 const BLAD = ['kennis', 'instellingen'];
@@ -335,6 +355,7 @@ addEventListener('resize', () => { if (innerWidth !== breed && !$('#w-hub').hidd
 
 /* ---------- klikken ---------- */
 const kiesBestand = (accept, veel) => new Promise(ok => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!veel; i.onchange = () => ok([...i.files]); i.click(); });
+const eigen = echt => { onthoudKopie(echt); begin(); teken(); if (location.hash === '#vandaag' || !location.hash) scrollTo({ top: 0, behavior: 'instant' }); else location.hash = '#vandaag'; };
 const DOE = {
   start() { nieuwConcept(vorm(vd, { start: Date.now() })); }, invullen() { nieuwConcept(vorm(vd)); },
   dag() { nieuwConcept(vorm(R.plus(vd, -1), { anders: 1 })); }, vul(b) { nieuwConcept(vorm(b.d, { anders: 1 })); location.hash = '#vandaag'; },
@@ -355,9 +376,16 @@ const DOE = {
   gelijk, 'pz-weg'(b) { const o = zoek('pz', b.id); wis('pz', b.id); bewaar('Pauze gewist.', terugNaar('pz', b.id, o)); },
   los() { venster('Ontkoppelen', '<p>Je gegevens blijven in je privé-repo staan. Op dit toestel verdwijnen ze, samen met de sleutel.</p><div class="rijtje"><button class="kn vol" id="l-ja">Ontkoppelen</button><button class="kn" id="l-nee">Annuleren</button></div>', () => { $('#l-nee').onclick = dicht; $('#l-ja').onclick = async () => { if (O.vuil()) { await gelijk(); if (O.vuil()) { dicht(); return toast('Er staan nog wijzigingen klaar die niet verstuurd zijn. Probeer opnieuw met verbinding.'); } } O.wisLokaal(); zetStand(''); dicht(); begin(); teken(); }; }); },
   wis() { venster('Alles wissen', '<p>Alles op dit toestel verdwijnt. Bewaar eerst een kopie als je dit later nog nodig hebt.</p><div class="rijtje"><button class="kn vol" id="l-ja">Wissen</button><button class="kn" id="l-nee">Annuleren</button></div>', () => { $('#l-nee').onclick = dicht; $('#l-ja').onclick = () => { clearTimeout(timer); O.wisLokaal(); zetStand(''); dicht(); begin(); teken(); }; }); },
-  leeg() { O.bewaarLokaal(O.leeg()); begin(); teken(); location.hash = '#vandaag'; },
-  kopie() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([O.tekst(S) + '\n'], { type: 'application/json' })); a.download = `fitness-${vd}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
-  async terug() { const [f] = await kiesBestand('.json,application/json'); if (!f) return; let d; try { d = JSON.parse(await f.text()); if (d.v !== 1 || !Array.isArray(d.tr)) throw 0; } catch { return toast('Dit is geen kopie van de Fitness hub.'); } const nieuw = O.vul(d); if (demo && !forceerDemo) { O.bewaarLokaal(nieuw); begin(); } else S = O.voegSamen(S, nieuw); bewaar('De kopie is teruggezet.'); },
+  leeg() { if (!O.bewaarLokaal(O.leeg())) return toast('Dit toestel kan niets bewaren. Zit je in een privévenster?'); eigen(0); toast('Je hub is klaar.'); },
+  later() { O.kopie({ ...O.kopie(), na: R.plus(vd, 7) }); tekenBewaar(); },
+  async kopie() {
+    const naam = `fitness-${vd}.json`, tekst = O.tekst(S) + '\n', klaar = () => { if (!demo) onthoudKopie(1); teken(); toast('Je kopie is klaar.'); };
+    // Op een gsm opent het deelvenster (Bestanden, iCloud): een gewone download opent in een app op het beginscherm van een iPhone een voorbeeld zonder weg terug.
+    const f = new File([tekst], naam, { type: 'application/json' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return klaar(); } catch (e) { if (e.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = naam; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); klaar();
+  },
+  async terug() { const [f] = await kiesBestand('.json,application/json'); if (!f) return; let d; try { d = JSON.parse(await f.text()); if (d.v !== 1 || !Array.isArray(d.tr)) throw 0; } catch { return toast('Dit is geen kopie van de Fitness hub.'); } const nieuw = O.vul(d); if (demo && !forceerDemo) { if (!O.bewaarLokaal(nieuw)) return toast('Dit toestel kan niets bewaren. Zit je in een privévenster?'); eigen(1); return toast('Je gegevens staan erin.'); } S = O.voegSamen(S, nieuw); bewaar('De kopie is teruggezet.'); },
   async tweede() { const { default: qrcode } = await import('./qr.js'), q = qrcode(0, 'L'); q.addData(`${location.origin}${location.pathname}#${O.code(koppel)}`); q.make(); venster('Tweede toestel koppelen', `<p>Scan deze code met de camera van je gsm. Ze bevat je sleutel, dus toon of deel ze met niemand.</p><div class="qr" role="img" aria-label="QR-code om een tweede toestel te koppelen">${q.createSvgTag({ cellSize: 4, margin: 8, scalable: true })}</div><button class="kn" id="t-k">Kopieer de link</button><p class="what">Zet je de hub op het beginscherm van een iPhone, plak de link dan daar bij Instellingen in het veld Sleutel. De app op het beginscherm bewaart haar gegevens apart van Safari.</p>`, () => { $('#t-k').onclick = async () => { try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${O.code(koppel)}`); toast('Gekopieerd. Plak de link enkel op je eigen toestel.'); } catch { toast('Kopiëren lukt niet in deze browser.'); } }; }); }
 };
 $('#l-kies').addEventListener('change', e => { spier = e.target.value; tekenLichaam(); });

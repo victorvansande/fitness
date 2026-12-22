@@ -2,11 +2,19 @@
 
 Een rustige hub voor krachttraining. Per oefening noteer je enkel het aantal sets en je beste set, met daarnaast vijf vragen per maand en advies volgens vaste regels: meer, gelijk of minder.
 
-Wie de pagina opent, krijgt een demo met verzonnen gegevens. Pas na het koppelen (Instellingen) wordt het een persoonlijke hub.
+Wie de pagina opent, krijgt een demo met verzonnen gegevens. Met *Begin op dit toestel* wordt het een persoonlijke hub, zonder account of sleutel.
 
 ## Waar de gegevens staan
 
-Deze repo is openbaar en bevat **nooit** persoonlijke gegevens: geen gewichten, geen doelen, geen aandachtspunten, geen export. GitHub Pages kan zelf niets bewaren. Daarom staan de gegevens in een aparte **privé-repo** (`fitness-data`), in één bestand `fitness.json`. De pagina leest en schrijft dat bestand rechtstreeks via de API van GitHub.
+Deze repo is openbaar en bevat **nooit** persoonlijke gegevens: geen gewichten, geen doelen, geen aandachtspunten, geen export. GitHub Pages kan zelf niets bewaren, dus de gegevens blijven op het toestel (`localStorage`).
+
+- *Kopie bewaren* maakt één bestand met alles erin, *Kopie inladen* of *Kopie terugzetten* leest het. Op een gsm loopt dat via het deelvenster, want een gewone download opent in een app op het beginscherm van een iPhone een voorbeeld zonder weg terug.
+- Om de dertig dagen vraagt de hub om een kopie (`#bewaar`), enkel als er iets nieuws in staat. *Volgende week* schuift dat zeven dagen op. Wanneer de laatste kopie gemaakt is, staat onder `fitness-kopie-v1`.
+- Op een iPhone wijst de hub in Safari eerst naar het beginscherm: Safari kan de opslag wissen van een pagina die een week dicht blijft, en het icoon op het beginscherm heeft een eigen opslag.
+
+### Extra: gsm en pc gelijk
+
+Wie op twee toestellen hetzelfde wil zien, koppelt in de instellingen een aparte **privé-repo** (`fitness-data`), met alles in één bestand `fitness.json`. De pagina leest en schrijft dat bestand rechtstreeks via de API van GitHub. Wat al op het toestel stond, gaat mee.
 
 - Toegang loopt via een *fine-grained* sleutel die enkel die ene repo mag lezen en schrijven. De eigenaar maakt hem zelf aan. Hij staat enkel in de opslag van de browser.
 - De pagina weigert te koppelen met een repo die openbaar is.
@@ -104,7 +112,7 @@ python3 -m http.server 4390
 NODE_PATH=$(npm root -g) node test/pagina.cjs
 ```
 
-De laatste doorloopt de hub in Chromium met een nagebootste GitHub: koppelen, twee toestellen tegelijk, geen verbinding, en geen overloop op zes schermmaten.
+De laatste doorloopt de hub in Chromium met een nagebootste GitHub: beginnen zonder sleutel, een kopie bewaren en inladen, koppelen, twee toestellen tegelijk, geen verbinding, en geen overloop op zes schermmaten.
 
 ## Demo op victorvansande.be
 
