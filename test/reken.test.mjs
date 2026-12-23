@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
-import * as R from '../js/reken.js'; import { leeg, voegSamen, tekst, code, leesCode, vul } from '../js/opslag.js'; import { demo } from '../js/demo.js'; import { lees, csv, tijd, isKracht, nachten, wil } from '../js/fitbit.js'; import { OEF, GROEPEN, PROFIEL, TRAINT, SPIER, REDEN, BRONNEN, KENNIS } from '../js/data.js'; import { VOOR, ACHTER } from '../js/lichaam.js';
+import * as R from '../js/reken.js'; import { leeg, voegSamen, tekst, code, leesCode, vul, zetProfiel } from '../js/opslag.js'; import { demo } from '../js/demo.js'; import { lees, csv, tijd, isKracht, nachten, wil } from '../js/fitbit.js'; import { OEF, GROEPEN, PROFIEL, TRAINT, SPIER, REDEN, BRONNEN, KENNIS } from '../js/data.js'; import { VOOR, ACHTER } from '../js/lichaam.js';
 const D = '2026-12-23'; // woensdag
 const met = (tr = [], extra = {}) => ({ ...leeg(), tr: tr.map((d, i) => ({ id: 't' + i, t: 1, ...(typeof d === 'string' ? { d, s: { borst: 4, rug: 4 } } : d) })), ...extra });
 
@@ -13,6 +13,32 @@ test('reeks: pauze breekt niets, een gemiste week wel', () => {
   const S = met([...w('2026-12-14'), ...w('2026-11-30')]); assert.equal(R.reeks(S, D), 1);
   S.pz = [{ id: 'p', van: '2026-12-07', tot: '2026-12-13', t: 1 }]; assert.equal(R.reeks(S, D), 2); assert.equal(R.langste(S, D), 2);
   S.tr.push(...w('2026-11-02').map((d, i) => ({ id: 'z' + i, d, s: {}, t: 1 }))); assert.equal(R.langste(S, D), 2); assert.equal(R.langste(met(), D), 0);
+});
+test('elke week telt met het doel van toen', () => {
+  const w = (m, n) => [0, 2, 4, 5].slice(0, n).map(i => R.plus(m, i)), wk = i => R.plus('2026-12-21', -7 * i), zet = (S, n) => ({ ...S, profiel: { ...S.profiel, ...R.nieuwDoel(S, n, D) } });
+  const S = met([...w(wk(1), 3), ...w(wk(2), 3), ...w(wk(3), 3)]); assert.equal(R.reeks(S, D), 3); assert.deepEqual(R.nieuwDoel(S, 3, D), { doel: 3, doelen: [] });
+  // hoger leggen kost je geen week, en deze week telt al met het nieuwe doel
+  const H = zet(S, 4); assert.deepEqual(H.profiel.doelen, [{ tot: wk(1), n: 3 }]); assert.equal(R.reeks(H, D), 3); assert.equal(R.langste(H, D), 3); assert.deepEqual([R.doel(H, wk(1)), R.doel(H, D)], [3, 4]);
+  // lager leggen maakt een gemiste week niet alsnog vol
+  const L = zet(met([...w(wk(1), 2), ...w(wk(2), 3)]), 2); assert.equal(R.reeks(L, D), 0); L.tr.push(...w(wk(0), 2).map((d, i) => ({ id: 'n' + i, d, s: {}, t: 1 }))); assert.equal(R.reeks(L, D), 1);
+  // heen en terug tikken laat niets achter, en een doel van vroeger blijft staan
+  assert.deepEqual(zet(zet(H, 2), 3).profiel.doelen, []); { const T = { ...H, profiel: { ...H.profiel, doelen: [{ tot: wk(8), n: 2 }, { tot: wk(1), n: 3 }] } }; assert.deepEqual(zet(T, 3).profiel.doelen, [{ tot: wk(8), n: 2 }]); assert.equal(R.doel(T, wk(9)), 2); }
+  // is je week al rond, dan gaat een hoger doel pas maandag in
+  const V = zet(met([...w(wk(1), 3), ...w(wk(0), 3)]), 4); assert.equal(R.doel(V, D), 3); assert.equal(R.doel(V, R.plus(D, 7)), 4); assert.equal(R.reeks(V, D), 2);
+  // het advies legt je weken naast het doel dat toen gold
+  const A = met([1, 2, 3, 4, 5].flatMap(i => w(wk(i), 2))); assert.match(R.advies(A, D).kop, /je ritme/); assert.doesNotMatch(R.advies({ ...A, profiel: { ...A.profiel, doel: 4, doelen: [{ tot: wk(1), n: 2 }] } }, D).kop, /je ritme/);
+});
+test('instellingen: elk onderdeel heeft zijn eigen tijdstempel', () => {
+  const P = { ...leeg().profiel, t: 100 }, met2 = p => ({ ...leeg(), profiel: p }), samen = (a, b) => { const x = voegSamen(met2(a), met2(b)).profiel, y = voegSamen(met2(b), met2(a)).profiel; assert.deepEqual(x, y, 'de volgorde maakt niets uit'); return x; };
+  const a = zetProfiel(P, { mijlpalen: [{ o: 'dbpress', kg: 30, h: 8 }] }), b = zetProfiel(P, { doel: 4, doelen: [{ tot: '2026-12-14', n: 3 }] }), s = samen(a, b);
+  assert.equal(s.mijlpalen.length, 1); assert.equal(s.doel, 4); assert.equal(s.doelen.length, 1); assert.equal(s.t, Math.max(a.t, b.t)); assert.equal(s.tt.budget, 100);
+  // je doel en je vroegere doelen horen bij elkaar
+  const c = zetProfiel({ ...s, tt: { ...s.tt, doel: 5 } }, { doel: 3, doelen: [] }); assert.deepEqual(samen(b, { ...c, tt: { ...c.tt, doel: b.tt.doel + 1 } }).doelen, []);
+  // een oudere versie van de hub zet enkel t: dan telt haar profiel als geheel, en een profiel zonder tt gaat zoals vroeger
+  const oud = { ...s, letop: ['rug'], mijlpalen: [], t: s.t + 50 }; assert.deepEqual([samen(s, oud).letop, samen(s, oud).mijlpalen], [['rug'], []]); assert.deepEqual(samen(P, { ...P, doel: 2, t: 101 }), { ...P, doel: 2, t: 101 });
+  // een klok die achterloopt, kost geen wijziging
+  const v = { ...P, t: Date.now() + 1e7 }, n = zetProfiel(v, { doel: 2 }); assert.equal(samen(v, n).doel, 2);
+  assert.deepEqual(vul({ v: 1, tr: [], profiel: { ...s, doel: 'x', doelen: [null, { tot: 'x', n: 3 }, { tot: '2026-12-14', n: 9 }, { tot: '2026-12-14', n: 3 }], tt: 'x' } }).profiel.doelen, [{ tot: '2026-12-14', n: 3 }]);
 });
 test('kracht, record en volgende stap', () => {
   const S = met(); S.gw = [{ id: 'a', o: 'dbpress', d: '2026-12-01', kg: 22, h: 10, t: 1 }, { id: 'b', o: 'bench', oud: 1, d: null, kg: 70, h: 5, t: 1 }];

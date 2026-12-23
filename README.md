@@ -23,6 +23,7 @@ Wie op twee toestellen hetzelfde wil zien, koppelt in de instellingen een aparte
 - De pagina weigert te koppelen met een repo die openbaar is.
 - Alles staat eerst op het toestel zelf, dus de hub werkt ook zonder bereik. Daarna volgt het gelijkzetten.
 - Elk item heeft een id en een tijdstempel. Bij het samenvoegen wint de laatste versie per item, en wat gewist is, blijft gewist. Een nieuwe versie is altijd later dan de versie die ze vervangt, ook als de klok van dat toestel achterloopt.
+- Je instellingen hebben per onderdeel een tijdstempel (`profiel.tt`): weekdoel, weekplan, oefeningen, mijlpalen, aandachtspunten. Zo blijft een mijlpaal van je gsm staan als je pc intussen je weekplan aanpaste. Een nieuw onderdeel van `profiel` komt in `DELEN` (`js/opslag.js`), anders gaat het enkel mee met de nieuwste versie.
 
 ## Opbouw
 
@@ -99,6 +100,7 @@ De nek, handen, voeten en scheenbenen blijven bleek: daarvoor telt de hub niets.
 
 De halter telt de weken waarin het doel gehaald is: elke volle week een schijf, elke vierde een grote. De animatie loopt één keer bij het openen, bij een nieuwe training en bij een tik op de kaart. Wie minder beweging vraagt aan zijn toestel, ziet meteen het eindbeeld. Een pauze breekt de reeks niet.
 
+Elke week telt met het doel dat toen gold. `profiel.doel` is het huidige doel, `profiel.doelen` bewaart de vroegere met de laatste week waarin ze golden (`doel()` en `nieuwDoel()` in `js/reken.js`). Een nieuw doel telt vanaf deze week, behalve als die al rond is en je de lat hoger legt: dan begint het maandag.
 ## Fitbit
 
 De nieuwe export (Google Health) zet elke nacht er twee keer in: `STAGES` en `CLASSIC`. De tweede telt stilliggen mee en komt soms meer dan twee uur hoger uit, dus `STAGES` gaat voor. Activiteiten die het horloge zelf herkende en die nooit bevestigd zijn, tellen niet mee.
