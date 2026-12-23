@@ -19,6 +19,7 @@ h2.klein{font-size:1.625rem;margin-top:56px}
 h3,.h3{font-size:1.25rem;font-weight:600;letter-spacing:-.012em;line-height:1.25}
 /* Tot app.js tekent, blijft de pagina leeg: halve hoofdstukken zouden eerst verschijnen en dan wegspringen. Duurt het langer dan een seconde, dan staat er dat ze laadt. */
 html:not(.getekend) :is(#w-hub,footer),.mis :is(#begin,#sessie,#reeks,#klaar,#wacht,#bewaar,.chapter){display:none}
+html:not(.getekend) .toc{visibility:hidden} /* welke hoofdstukken er zijn, weet pas de app */
 html:not(.getekend) main::before{content:"Even laden.";display:block;padding-top:46px;font-size:1.625rem;font-weight:500;animation:laat 0s 1s both}
 @keyframes laat{from{visibility:hidden}to{visibility:visible}}
 a{color:inherit;text-underline-offset:3px}
