@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import * as R from '../js/reken.js'; import { leeg, voegSamen, tekst, code, leesCode, vul } from '../js/opslag.js'; import { demo } from '../js/demo.js'; import { lees, csv, tijd, isKracht, nachten, wil } from '../js/fitbit.js'; import { OEF, GROEPEN, PROFIEL, TRAINT, SPIER, REDEN, BRONNEN, KENNIS } from '../js/data.js'; import { VOOR, ACHTER } from '../js/lichaam.js';
 const D = '2026-12-23'; // woensdag
 const met = (tr = [], extra = {}) => ({ ...leeg(), tr: tr.map((d, i) => ({ id: 't' + i, t: 1, ...(typeof d === 'string' ? { d, s: { borst: 4, rug: 4 } } : d) })), ...extra });
@@ -25,6 +25,7 @@ test('advies', () => {
   assert.match(a(met()), /start/); assert.match(a(met(['2026-12-10'])), /minder Herstart/); assert.match(a(met(['2026-12-21'])), /start/); assert.match(a(met(['2026-12-14', '2026-12-21'])), /gelijk Hou het nog/);
   const S = met(wk(6)); S.gw = [{ id: '1', o: 'dbpress', d: '2026-11-10', kg: 20, h: 8, t: 1 }, { id: '1b', o: 'dbpress', d: '2026-12-14', kg: 20, h: 8, t: 1 }, { id: '2', o: 'pulldown', d: '2026-12-10', kg: 40, h: 8, t: 1 }, { id: '3', o: 'pulldown', d: '2026-12-15', kg: 40, h: 9, t: 1 }];
   assert.match(a(S), /meer Meer voor borst/); assert.deepEqual(R.advies(S, D).doe, { g: 'borst', n: 12 }); assert.ok(!/borst/.test(a({ ...S, gw: S.gw.filter(g => g.id !== '1b') })), 'zonder recente max geen uitspraak over stilstand');
+  { const T = structuredClone(S); T.tr.forEach(t => { t.s = { borst: 2, rug: 4 }; }); assert.match(a(T), /gelijk Haal eerst je sets voor borst/, 'geen hoger plan zolang het huidige niet gehaald is'); assert.match(R.advies(T, D).reden[0], /gemiddeld 6 van je 10/); assert.equal(R.advies(T, D).doe, undefined); }
   S.gw.push({ id: '4', o: 'dbpress', d: '2026-12-16', kg: 20, h: 9, t: 2 }); assert.match(a(S), /Verander niets/); assert.match(R.advies(S, D).reden[0], /2 oefeningen gingen/);
   S.mnd = [{ id: '2026-12', klacht: 'vaak', t: 1 }]; assert.match(a(S), /minder Minder duwen/);
   S.mnd = []; for (let i = 0; i < 40; i++) S.sl[R.plus(D, -i)] = i < 7 ? 380 : 450; assert.match(a(S), /gelijk Hou alles/);
@@ -81,3 +82,13 @@ test('achterstand volgt je eigen weekplan, los van de kleur', () => {
   S.tr.push({ id: 'g', d: '2026-12-22', s: { achter: 4 }, t: 1 }); S.profiel.budget = { ...S.profiel.budget, achter: 10 }; assert.ok(!R.achter(S, D).includes('achter'), 'gisteren getraind, nog aan het herstellen');
 });
 test('demo is volledig en geldig', () => { for (const d of ['2026-12-21', D, '2027-01-03', '2027-02-28']) { const S = demo(d); assert.ok(S.tr.length > 35); assert.ok(S.tr.every(t => t.d < d)); assert.ok(S.gw.every(g => OEF[g.o] && (g.oud || g.d <= d)), d); assert.ok(R.reeks(S, d) >= 3, d + ' ' + R.reeks(S, d)); assert.ok(R.advies(S, d).kop); } });
+test('een beschadigde kopie: wat niet te lezen is, valt weg, de rest blijft', () => {
+  const goed = { id: 'a', d: D, o: { bench: 3 }, s: { borst: 3 }, t: 1 }, S = vul({ v: 1, tr: [null, 'x', {}, goed, { id: 'w', x: 1, t: 2 }, { id: 'b', d: 'gisteren', t: 1 }], gw: [{ id: 'c', o: 'toekomst', d: D, kg: 10, h: 8, t: 1 }, { id: 'd', o: 'bench', oud: 1, d: null, kg: 70, h: 5, t: 1 }, { id: 'e', o: 'bench', d: D, kg: null, h: 5, t: 1 }], mnd: 'x', pz: [{ id: 'p' }], sl: { [D]: 400, x: 1 }, profiel: { doel: 'veel', actief: null, mijlpalen: [{ o: 'bench' }] } });
+  assert.deepEqual(S.tr.map(x => x.id), ['a', 'w']); assert.deepEqual(S.gw.map(x => x.id), ['c', 'd'], 'een onbekende oefening blijft staan'); assert.deepEqual([S.mnd, S.pz, S.sl], [[], [], { [D]: 400 }]); assert.equal(S.profiel.doel, PROFIEL.doel); assert.deepEqual(S.profiel.actief, PROFIEL.actief); assert.deepEqual(S.profiel.mijlpalen, []); assert.ok(R.advies(S, D).kop); assert.deepEqual(vul(null), leeg());
+  assert.equal(tekst(vul(JSON.parse(tekst(demo(D))))), tekst(demo(D)), 'een gezonde kopie blijft helemaal gelijk');
+});
+test('kracht als index begint op 100 en telt per week de beste waarde', () => { const S = met(); S.gw = [['2026-12-08', 20, 8], ['2026-12-10', 20, 7], ['2026-12-15', 22, 8]].map(([d, kg, h], i) => ({ id: 'g' + i, o: 'dbpress', d, kg, h, t: 1 })); assert.deepEqual(R.index(S, R.wekenreeks(S, D, 4)).map(x => x && Math.round(x)), [null, 100, 110, 110]); });
+test('de service worker bewaart precies wat de pagina nodig heeft', () => {
+  const map = new URL('../', import.meta.url), lijst = [...fs.readFileSync(new URL('sw.js', map), 'utf8').match(/const ALLES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]), al = d => fs.readdirSync(new URL(d + '/', map)).map(f => `${d}/${f}`);
+  assert.deepEqual(lijst.filter(f => /\.(js|css|woff2)$/.test(f)).sort(), [...al('js'), ...al('css'), ...al('fonts').filter(f => /woff2$/.test(f))].sort()); for (const f of lijst) assert.ok(fs.existsSync(new URL(f, map)), f);
+});

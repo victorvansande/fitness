@@ -12,6 +12,9 @@ Deze repo is openbaar en bevat **nooit** persoonlijke gegevens: geen gewichten, 
 - Om de dertig dagen vraagt de hub om een kopie (`#bewaar`), enkel als er iets nieuws in staat. *Volgende week* schuift dat zeven dagen op. Wanneer de laatste kopie gemaakt is, staat onder `fitness-kopie-v1`.
 - Op een iPhone wijst de hub in Safari eerst naar het beginscherm: Safari kan de opslag wissen van een pagina die een week dicht blijft, en het icoon op het beginscherm heeft een eigen opslag.
 
+- Wat de hub niet kan lezen in een kopie of in `fitness.json`, laat ze weg (`vul()` in `js/opslag.js`), zodat één beschadigd item de pagina niet blijvend breekt. Loopt het openen toch mis, dan toont ze een knop om de ruwe gegevens als bestand te bewaren.
+- Is de opslag vol of afgesloten, dan zegt de hub dat ze niet kan bewaren.
+
 ### Extra: gsm en pc gelijk
 
 Wie op twee toestellen hetzelfde wil zien, koppelt in de instellingen een aparte **privé-repo** (`fitness-data`), met alles in één bestand `fitness.json`. De pagina leest en schrijft dat bestand rechtstreeks via de API van GitHub. Wat al op het toestel stond, gaat mee.
@@ -19,7 +22,7 @@ Wie op twee toestellen hetzelfde wil zien, koppelt in de instellingen een aparte
 - Toegang loopt via een *fine-grained* sleutel die enkel die ene repo mag lezen en schrijven. De eigenaar maakt hem zelf aan. Hij staat enkel in de opslag van de browser.
 - De pagina weigert te koppelen met een repo die openbaar is.
 - Alles staat eerst op het toestel zelf, dus de hub werkt ook zonder bereik. Daarna volgt het gelijkzetten.
-- Elk item heeft een id en een tijdstempel. Bij het samenvoegen wint de laatste versie per item, en wat gewist is, blijft gewist.
+- Elk item heeft een id en een tijdstempel. Bij het samenvoegen wint de laatste versie per item, en wat gewist is, blijft gewist. Een nieuwe versie is altijd later dan de versie die ze vervangt, ook als de klok van dat toestel achterloopt.
 
 ## Opbouw
 
@@ -33,7 +36,7 @@ Wie op twee toestellen hetzelfde wil zien, koppelt in de instellingen een aparte
 | `js/lichaam.js` | de lichaamskaart: de tekening en de kleurschaal |
 | `js/demo.js` | de verzonnen gegevens, met een eenvoudig model van iemand die drie keer per week traint |
 | `js/app.js` | de pagina zelf |
-| `sw.js` | laat de hub openen zonder verbinding |
+| `sw.js` | laat de hub openen zonder verbinding: bewaart bij het eerste bezoek alles uit de lijst `ALLES` (een nieuw bestand komt daar bij, een test bewaakt dat) |
 
 Er is geen bouwstap: wat in de repo staat, staat online.
 
@@ -52,6 +55,8 @@ De pagina volgt een bezoek aan de zaal: eerst de training, dan wat achterloopt, 
 Alles van een lopende training staat in een concept op het toestel (`fitness-concept-v1`), want Safari herlaadt een pagina die je tussen twee sets verlaat. Pas *Eindig training* schrijft weg: de training in `tr` (`o` sets per oefening, `s` per spiergroep) en elke max in `gw` (`oefening-datum`). De vorige keer staat al ingevuld; stond er die dag al een max, dan gaat die voor. Een training zonder oefeningen (uit Fitbit, of met *Enkel meetellen*) telt voor de week en wacht bovenaan op invullen.
 
 Omdat je elke keer een max mag noteren, ook een lagere, kijkt het advies met `vooruit()` naar de laatste keer dat je je beste van de acht weken ervoor overtrof.
+
+Een hoger weekplan raadt het advies pas aan als je het huidige haalt (90 % over vier volle weken, dezelfde maat als het vinkje bij de golven). Staat een spiergroep stil terwijl je haar plan niet haalt, dan zegt het advies dat eerst.
 
 ## Grafieken
 
@@ -112,7 +117,7 @@ python3 -m http.server 4390
 NODE_PATH=$(npm root -g) node test/pagina.cjs
 ```
 
-De laatste doorloopt de hub in Chromium met een nagebootste GitHub: beginnen zonder sleutel, een kopie bewaren en inladen, koppelen, twee toestellen tegelijk, geen verbinding, en geen overloop op zes schermmaten.
+De laatste doorloopt de hub in Chromium met een nagebootste GitHub: beginnen zonder sleutel, een kopie bewaren en inladen, een beschadigde kopie, een volle opslag, koppelen, twee toestellen tegelijk (waarvan één met een klok die achterloopt), geen verbinding, en geen overloop op zes schermmaten. De demo hangt af van de dag: met `DAG=2026-12-27` ervoor draait alles op die datum.
 
 ## Demo op victorvansande.be
 
