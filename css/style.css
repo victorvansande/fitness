@@ -15,7 +15,11 @@ h1,.h2,h2{font-weight:500;letter-spacing:-.028em;text-wrap:balance}
 h1{font-size:clamp(38px,4.6vw,58px);line-height:1.05}
 h2,.h2{font-size:clamp(31px,3.6vw,46px);line-height:1.08}
 h2.klein{font-size:26px;margin-top:56px}
-h3{font-size:20px;font-weight:600;letter-spacing:-.012em;line-height:1.25}
+h3,.h3{font-size:20px;font-weight:600;letter-spacing:-.012em;line-height:1.25}
+/* Tot app.js tekent, blijft de pagina leeg: halve hoofdstukken zouden eerst verschijnen en dan wegspringen. Duurt het langer dan een seconde, dan staat er dat ze laadt. */
+html:not(.getekend) :is(#w-hub,footer),.mis :is(#begin,#sessie,#reeks,#klaar,#wacht,#bewaar,.chapter){display:none}
+html:not(.getekend) main::before{content:"Even laden.";display:block;padding-top:46px;font-size:26px;font-weight:500;animation:laat 0s 1s both}
+@keyframes laat{from{visibility:hidden}to{visibility:visible}}
 a{color:inherit;text-underline-offset:3px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -39,6 +43,7 @@ header.nav{position:sticky;top:max(10px,env(safe-area-inset-top));z-index:20;max
 @media(hover:hover){.toc a:not([aria-current]):hover,.tandwiel:not([aria-current]):hover{background:var(--wash);color:var(--ink)}}
 
 main{max-width:1240px;margin:0 auto;padding:0 40px 90px}
+main{display:flow-root}
 @media(max-width:760px){main{padding:0 18px 70px}}
 .over{font-size:15px;font-weight:500;color:var(--muted)}
 .lede,.sec-head p{font-size:18px;line-height:1.5;color:var(--ink-2)}
@@ -198,13 +203,14 @@ input[type=text],input[type=password],input[type=date]{min-height:48px;border-ra
 .bronnen{columns:2;column-gap:48px;list-style:none;padding:0;margin-top:18px;font-size:15px;line-height:1.5}
 .bronnen li{break-inside:avoid;padding-left:1.6em;text-indent:-1.6em;margin-bottom:10px;overflow-wrap:anywhere}
 .inst{display:grid;gap:14px;align-content:start}
+/* Op pc staat Je week rechts, naast de drie andere vakken samen: per rij naast elkaar bleef er telkens een half leeg vak over. */
+@media(min-width:901px){#inst{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr}#i-week{grid-column:2;grid-row:1/span 3;align-self:start}}
 .inst ol{margin:0;padding-left:22px;display:grid;gap:8px}
 .inst form{display:grid;gap:12px}
 .inst label{display:grid;gap:5px;font-weight:500;font-size:15px}
 .bud{display:grid}
 .bud div{display:flex;align-items:center;gap:12px;padding:5px 0;border-top:1px solid var(--grid)}
-.bud div:first-child,.bud h3+div{border:0}
-.bud h3{font-size:15px;margin:14px 0 0}.bud h3:first-child{margin:0}
+.bud div:first-child{border:0}
 .bud .n{flex:1}.bud b{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums;font-size:18px}
 .qr{background:#fff;border-radius:20px;padding:14px;width:min(100%,260px)}
 .qr svg{display:block;width:100%;height:auto}
@@ -222,9 +228,9 @@ dialog::backdrop{background:rgba(59,49,68,.34)}
 .stel>div{background:rgba(255,255,255,.9);border-radius:22px;padding:14px 12px;display:grid;justify-items:center;gap:4px}
 .stel label{font-size:15px;color:var(--ink-2)}
 .stel input{border:0;background:none;text-align:center;font-size:36px;font-weight:600;letter-spacing:-.03em;padding:0;min-height:52px;font-variant-numeric:tabular-nums}
-.hist{list-style:none;padding:0;font-variant-numeric:tabular-nums}
+.hist{list-style:none;margin-top:8px;padding:0;font-variant-numeric:tabular-nums}
 .hist li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--grid);min-height:46px}
-.hist .link{font-size:15px}
+.hist .link{font-size:15px;min-width:44px;text-align:right;justify-content:flex-end}
 .keuze{display:grid;gap:18px}
 .toast{position:fixed;z-index:60;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 40px));background:var(--ink);color:#fbf2e3;border-radius:22px;padding:10px 12px 10px 22px;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 24px);box-shadow:0 0 0 1.5px rgba(251,242,227,.28),0 18px 40px -18px rgba(59,49,68,.8);transition:transform .35s var(--ease),visibility .35s;visibility:hidden;font-weight:500;line-height:1.35}
 .toast.op{transform:translate(-50%,0);visibility:visible}
@@ -316,5 +322,13 @@ figcaption{font-size:15px;font-weight:500;color:var(--ink-2)}
 @media(max-width:900px){.reeks{grid-template-columns:minmax(0,1fr)}.r-tekst{padding:20px 22px 0;grid-template-columns:auto 1fr;column-gap:16px;align-items:center}.r-n{grid-row:1/3;display:grid;gap:0;font-size:16px;line-height:1.2}.r-n b{font-size:82px}.r-zin{margin:0;font-size:17px;align-self:end}.r-extra{align-self:start;font-size:14px}.r-halter{height:112px;margin:12px 0 18px 14px}}
 @media(max-width:600px){.reeks{border-radius:26px}.r-tekst{padding-top:16px}.r-halter{height:92px;margin:8px 0 14px 14px}#vandaag{padding-top:24px}#vandaag>*+*{margin-top:22px}#vandaag>*+.panel{margin-top:12px}#vandaag>#klaar{margin-top:20px}#vandaag>.reeks:first-child{margin-top:-8px}.kop h1{margin-top:6px}.kop .lede{margin-top:10px;font-size:17px}.doe{margin-top:20px}.knoppen button{padding-inline:12px}.oefk>button,.okop>button:first-child{padding-inline:18px}.stap{padding:6px 12px 6px 18px}.stap input[type=text]{width:72px}.oefk .what{padding-inline:18px}.tussen{margin-top:48px}.h3g{font-size:26px}}
 /* op gsm blijft Eindig training onderaan in beeld, tot je bij het einde van de lijst bent */
+@media(max-width:900px){html:has(#sessie:not([hidden],.leeg)){scroll-padding-bottom:96px}} /* wie met het toetsenbord verdergaat, vindt zijn knop niet onder die balk */
 @media(max-width:900px){#sessie,#sessie.leeg{display:flex;flex-direction:column;align-items:stretch;gap:12px;max-width:none}#sessie .eind{order:9}#sessie:not(.leeg) .eind{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5}#sessie:not(.leeg) .eind .kn{box-shadow:0 14px 30px -12px rgba(59,49,68,.75)}:root:has(#sessie:not([hidden],.leeg)) .toast{bottom:calc(88px + env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.reeks *{animation:none!important}}
+
+/* Windows met hoog contrast vervangt elke achtergrondkleur: wat enkel met een vlak toont dat het gekozen is, krijgt een systeemkleur, en tekst in de grafieken volgt de tekstkleur. */
+@media(forced-colors:active){
+  .chips button[aria-pressed=true],.seg button[aria-pressed=true],.toc a[aria-current],.tandwiel[aria-current]{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
+  .panel,.reeks,dialog,#toast{border:1px solid CanvasText}
+  svg text{fill:CanvasText}.tandwiel svg{stroke:currentColor}.tandwiel[aria-current] svg{stroke:HighlightText}
+}

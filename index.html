@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preload" href="fonts/figtree-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<noscript><style>.spring,header.nav,main,footer{display:none!important}</style></noscript>
 </head>
 <body>
 <a class="spring" href="#vandaag">Naar de inhoud</a>
@@ -34,7 +35,7 @@
   <section id="vandaag">
     <div class="kop">
       <p class="over" id="v-over"></p>
-      <h1 id="v-titel" tabindex="-1">Even laden.</h1>
+      <h1 id="v-titel" tabindex="-1"></h1>
       <p class="lede" id="v-lede"></p>
       <div class="doe" id="v-doe"></div>
     </div>
@@ -54,7 +55,7 @@
   </section>
 
   <section class="chapter" id="gewichten">
-    <div class="sec-head"><h2>Je max per oefening</h2><p>De stippellijn is waar je begon. Rechts daarvan zie je hoeveel je sindsdien steeg, en onder je max wat de volgende stap is.</p></div>
+    <div class="sec-head"><h2>Je max per oefening</h2><p id="gew-lede" hidden>De stippellijn is waar je begon. Rechts daarvan zie je hoeveel je sindsdien steeg, en onder je max wat de volgende stap is.</p></div>
     <div class="gw" id="gw"></div>
   </section>
 
@@ -100,7 +101,7 @@
 
 <dialog id="venster" aria-labelledby="venster-t"><div id="venster-in"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
-<noscript><p style="padding:24px">Deze hub heeft JavaScript nodig.</p></noscript>
+<noscript><h1 style="padding:48px 24px 0">Fitness hub</h1><p style="padding:12px 24px">Deze hub heeft JavaScript nodig: alles wordt op je eigen toestel berekend.</p></noscript>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

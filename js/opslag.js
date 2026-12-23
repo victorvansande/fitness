@@ -6,9 +6,17 @@ const K = 'fitness-data-v1', C = 'fitness-koppeling-v1', V = 'fitness-vuil-v1', 
 export const BESTAND = 'fitness.json';
 export const leeg = () => ({ v: 1, profiel: { ...structuredClone(PROFIEL), t: 0 }, tr: [], gw: [], mnd: [], pz: [], sl: {}, slt: 0 });
 
+/* Vult aan wat ontbreekt en laat weg wat de hub niet kan lezen: een beschadigde kopie mag de pagina niet blijvend breken.
+   Een oefening die deze versie niet kent, blijft wel staan, want een nieuwere versie op een ander toestel kent ze misschien wel. */
+const ding = x => !!x && typeof x === 'object' && !Array.isArray(x), dag = d => /^\d{4}-\d\d-\d\d$/.test(d), cijfer = n => Number.isFinite(n) && n >= 0, cijfers = o => ding(o) && Object.values(o).every(cijfer);
+const KLOPT = { tr: x => dag(x.d) && (x.o == null || cijfers(x.o)) && (x.s == null || cijfers(x.s)), gw: x => typeof x.o === 'string' && (dag(x.d) || x.oud) && cijfer(x.kg) && cijfer(x.h), mnd: x => /^\d{4}-\d\d$/.test(x.id), pz: x => dag(x.van) && dag(x.tot) };
 export function vul(d) {
-  const L = leeg(); if (!d || typeof d !== 'object') return L;
-  return { v: 1, profiel: { ...L.profiel, ...d.profiel, budget: { ...L.profiel.budget, ...d.profiel?.budget } }, tr: d.tr || [], gw: d.gw || [], mnd: d.mnd || [], pz: d.pz || [], sl: d.sl || {}, slt: d.slt || 0 };
+  const L = leeg(); if (!ding(d)) return L;
+  const lijst = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => ding(x) && typeof x.id === 'string' && (x.x || KLOPT[k](x))), P = ding(d.profiel) ? d.profiel : {}, p = { ...L.profiel, ...P, budget: { ...L.profiel.budget, ...(cijfers(P.budget) ? P.budget : {}) } };
+  for (const k of ['actief', 'letop', 'mijlpalen', 'soorten']) if (!Array.isArray(p[k])) p[k] = L.profiel[k];
+  p.mijlpalen = p.mijlpalen.filter(m => ding(m) && Array.isArray(m.stappen) && m.stappen.length && m.stappen.every(x => ding(x) && cijfer(x.kg) && cijfer(x.h)));
+  if (!(p.doel >= 1 && p.doel <= 7)) p.doel = L.profiel.doel;
+  return { v: 1, profiel: p, tr: lijst('tr'), gw: lijst('gw'), mnd: lijst('mnd'), pz: lijst('pz'), sl: ding(d.sl) ? Object.fromEntries(Object.entries(d.sl).filter(([k, n]) => dag(k) && cijfer(n))) : {}, slt: cijfer(d.slt) ? d.slt : 0 };
 }
 export function voegSamen(a, b) {
   const lijst = k => { const m = new Map(); for (const x of [...a[k], ...b[k]]) { const y = m.get(x.id); if (!y || (x.t || 0) > (y.t || 0)) m.set(x.id, x); } return [...m.values()].sort((x, y) => x.id < y.id ? -1 : 1); };
@@ -21,6 +29,7 @@ export const tekst = S => JSON.stringify(S, (k, v) => v && typeof v === 'object'
 const lees = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const zet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); return true; } catch { return false; } };
 export const lokaal = () => { const d = lees(K); return d ? vul(d) : null; };
+export const ruw = () => { try { return localStorage.getItem(K) || ''; } catch { return ''; } };
 export const bewaarLokaal = S => zet(K, tekst(S));
 export const wisLokaal = () => [K, C, V, N, B].forEach(k => zet(k, null));
 export const koppeling = () => lees(C);
