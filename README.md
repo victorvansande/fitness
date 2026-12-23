@@ -128,7 +128,7 @@ python3 -m http.server 4390
 NODE_PATH=$(npm root -g) node test/pagina.cjs
 ```
 
-De laatste doorloopt de hub in Chromium met een nagebootste GitHub: beginnen zonder sleutel, een kopie bewaren en inladen, een beschadigde kopie, een volle opslag, koppelen, twee toestellen tegelijk (waarvan één met een klok die achterloopt), geen verbinding, en geen overloop op zes schermmaten. De demo hangt af van de dag: met `DAG=2026-12-27` ervoor draait alles op die datum.
+De laatste doorloopt de hub in Chromium met een nagebootste GitHub: beginnen zonder sleutel, een kopie bewaren en inladen, een beschadigde kopie, een volle opslag, een training wissen, een verhuizing, een grotere letter in de browser, koppelen, twee toestellen tegelijk (waarvan één met een klok die achterloopt), geen verbinding, en geen overloop op zes schermmaten. De demo hangt af van de dag: met `DAG=2026-12-27` ervoor draait alles op die datum.
 
 ## Demo op victorvansande.be
 
@@ -137,6 +137,15 @@ De demo op `victorvansande.be/hub/fitness/` is een kopie van deze app, die in de
 ```bash
 node tools/fitness-demo.js ../fitness
 ```
+
+## Verhuizen naar een eigen adres
+
+De browser bewaart gegevens per adres, dus wie verhuist, neemt ze mee met een kopie. Dat vraagt vier stappen, in deze volgorde:
+
+1. Bij de beheerder van het domein een `CNAME`-regel toevoegen: naam `fitness`, waarde `<naam>.github.io`.
+2. Bestaat die regel, zet dan het adres in `ADRES` (`js/data.js`) en in een nieuw bestand `CNAME` in de hoofdmap, samen in één commit. Doe dit niet vroeger: GitHub stuurt het oude adres meteen door.
+3. In de instellingen van de repo, onder *Pages*, *Enforce HTTPS* aanzetten zodra het certificaat er is.
+4. De hub nog één keer openen via het oude icoon. Ze blijft daar werken uit de bewaarde versie en toont een paneel met drie stappen: kopie bewaren, nieuw adres openen, kopie inladen. Wie twee toestellen koppelde, koppelt op het nieuwe adres opnieuw.
 
 ## Afspraken
 

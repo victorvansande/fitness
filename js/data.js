@@ -72,6 +72,10 @@ export const SPIER = {
 export const REDEN = { g: 'groei gemeten', v: 'groei gemeten bij een gelijkaardige oefening', a: 'activiteit gemeten', s: 'schatting' };
 export const GOED = 10, MIN = 4, PLAFOND = 5; // sets per week: een goed doel (Currier et al., 2026), het minimum voor groei (Pelland et al., 2026), en wat indirecte sets samen hoogstens opleveren (keuze van de hub)
 
+/* Het eigen adres van de hub, leeg zolang ze op github.io staat (stappen in de README, "Verhuizen naar een eigen adres"). Is het ingevuld, dan
+   toont elke pagina die nog op het oude adres draait hoe je je gegevens meeneemt: de browser bewaart ze per adres. */
+export const ADRES = '';
+
 export const PROFIEL = {
   doel: 3,
   budget: { borst: 10, schouders: 6, triceps: 6, rug: 10, biceps: 6, buik: 4, voor: 6, achter: 4, kuiten: 4 },

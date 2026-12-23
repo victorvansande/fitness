@@ -1,5 +1,5 @@
 // De pagina: tekent alles uit één toestand (S) en schrijft elke wijziging meteen weg.
-import { GROEPEN, LOS, KLEUR, OEF, SPIER, REDEN, GOED, MIN, PLAFOND, KENNIS, BRONNEN, KNELPUNT } from './data.js';
+import { ADRES, GROEPEN, LOS, KLEUR, OEF, SPIER, REDEN, GOED, MIN, PLAFOND, KENNIS, BRONNEN, KNELPUNT } from './data.js';
 import * as R from './reken.js';
 import * as O from './opslag.js';
 import { golf, kalender, lijn, vonk, kort, letter } from './grafiek.js';
@@ -17,6 +17,7 @@ const prest = (o, kg, h) => OEF[o].lijf && !kg ? `${h}\u00a0herhalingen` : `${h}
 const KRUIS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2 2 12 12M14 2 2 14"/></svg>', VINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 
 const voorproef = 'voorproef' in document.documentElement.dataset, forceerDemo = voorproef || new URLSearchParams(location.search).has('demo');
+const verhuisd = !!ADRES && !forceerDemo && location.hostname.endsWith('.github.io');
 let S, demo, koppel = null, vd = R.vandaag(), concept = null, stand = '', bezig = false, nogEens = false, timer, vondst = null;
 
 /* ---------- start ---------- */
@@ -24,7 +25,7 @@ function begin() {
   koppel = forceerDemo ? null : O.koppeling(); const l = forceerDemo ? null : O.lokaal();
   demo = !koppel && !l; S = demo ? maakDemo(vd) : l || O.leeg(); concept = demo ? null : O.concept();
   document.documentElement.classList.toggle('is-demo', demo); $('#demo-label').hidden = !demo;
-  $('#begin').innerHTML = demo && !forceerDemo ? beginTekst() : ''; if (!demo && !koppel && !O.kopie()) onthoudKopie(0);
+  $('#begin').innerHTML = verhuisd ? verhuisTekst() : demo && !forceerDemo ? beginTekst() : ''; if (!demo && !koppel && !O.kopie()) onthoudKopie(0);
   $('#voet').textContent = demo ? 'Alle cijfers op deze pagina zijn verzonnen. Wat je aantikt, wordt niet bewaard.' : koppel ? 'Je gegevens staan enkel op je eigen toestellen en in je privé-repo.' : 'Je gegevens staan enkel op dit toestel.';
 }
 /* ---------- bewaren en gelijkzetten ---------- */
@@ -300,11 +301,12 @@ const SLEUTEL = 'https://github.com/settings/personal-access-tokens/new?name=Fit
 const iosPagina = navigator.standalone === false && navigator.maxTouchPoints > 1;
 const beginTekst = () => `<h2 class="h3">Begin je eigen hub</h2>${iosPagina ? `<p>Wat je nu ziet, is een voorbeeld met verzonnen cijfers. Zet de hub eerst op je beginscherm en begin daar.</p><ol><li>Tik op Deel (soms eerst op de drie puntjes) en kies “Zet op beginscherm”.</li><li>Open de hub met het nieuwe icoon.</li></ol><p class="what">Safari kan de gegevens wissen van een pagina die je een week niet opent. Het icoon op je beginscherm houdt ze wel bij, los van Safari.</p><button class="link" data-doe="leeg" style="justify-self:start">Toch hier beginnen</button>`
   : '<p>Wat je nu ziet, is een voorbeeld met verzonnen cijfers. Je eigen trainingen blijven op dit toestel, zonder account of sleutel.</p><div class="rijtje"><button class="kn vol" data-doe="leeg">Begin op dit toestel</button><button class="kn" data-doe="terug">Kopie inladen</button></div><p class="what">Heb je al een bestand van de hub, laad dat dan in.</p>'}`;
+const verhuisTekst = () => `<h2 class="h3">De hub is verhuisd</h2><p>Ze staat nu op <b>${ADRES}</b>.${demo ? '' : ' Je gegevens staan nog hier, op het oude adres. Zo neem je ze mee:'}</p>${demo ? '' : `<ol><li>Bewaar een kopie met de knop hieronder.</li><li>Open ${ADRES}${/iP(hone|ad|od)/.test(navigator.userAgent) ? ' in Safari, zet de hub op je beginscherm en open ze daar' : ''}.</li><li>Kies “Kopie inladen” en neem dat bestand.</li></ol>`}<div class="rijtje">${demo ? '' : '<button class="kn vol" data-doe="kopie" data-f="verhuis">Kopie bewaren</button>'}<a class="kn" href="https://${ADRES}/" target="_blank" rel="noopener">Open het nieuwe adres</a></div>${demo ? '' : '<p class="what">Wat je daarna nog op dit oude adres invult, gaat niet mee.</p>'}`;
 const zonderDag = d => R.datum(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
 // Zonder koppeling is er geen tweede plek. De hub vraagt daarom om de dertig dagen een kopie, enkel als er iets nieuws in staat.
 const MAAND = 30, onthoudKopie = echt => { O.kopie({ d: vd, ms: Date.now(), echt, na: R.plus(vd, MAAND) }); navigator.storage?.persist?.().catch(() => {}); };
 function tekenBewaar() {
-  $('#begin').hidden = !demo || forceerDemo || !!concept;
+  $('#begin').hidden = !(demo || verhuisd) || forceerDemo || !!concept;
   const e = $('#bewaar'), k = O.kopie(), toon = !demo && !koppel && !concept && k && k.na <= vd && [...S.tr, ...S.gw, ...S.mnd].some(x => (x.t || 0) > (k.echt ? k.ms : 0)); e.hidden = !toon;
   if (toon) e.innerHTML = `<h2 class="h3">Bewaar een kopie</h2><p>${k.echt ? `Je laatste kopie is van ${zonderDag(k.d)}.` : 'Je hebt nog geen kopie.'} Alles staat enkel op dit toestel, dus zet het bestand ergens anders, bijvoorbeeld in ${/iP(hone|ad|od)|Mac/.test(navigator.userAgent) ? 'iCloud' : 'Google Drive'}.</p><div class="rijtje"><button class="kn" data-doe="kopie" data-f="bewaar">Kopie bewaren</button><button class="link" data-doe="later" data-f="later">Volgende week</button></div>`;
 }
@@ -314,7 +316,7 @@ function tekenInst() {
   const terugKn = '<button class="kn" data-doe="terug">Kopie terugzetten</button>', wisKn = '<button class="link" data-doe="wis" style="justify-self:start">Wis alles op dit toestel</button>';
   const eerst = koppel ? `<div class="panel inst"><h2 class="h3">Koppelen met GitHub</h2><p>Gekoppeld aan <b>${esc(koppel.eigenaar)}/${esc(koppel.repo)}</b>. <span id="i-stand">${esc(stand)}</span></p><div class="rijtje"><button class="kn" data-doe="gelijk">Nu gelijkzetten</button><button class="kn" data-doe="tweede">Tweede toestel koppelen</button></div><button class="link" data-doe="los" style="justify-self:start">Dit toestel ontkoppelen</button></div>`
     : forceerDemo ? `<div class="panel inst"><h2 class="h3">Je gegevens</h2><p>${voorproef ? 'Dit is een demo: ze bewaart niets. In de echte hub blijven de gegevens op het toestel zelf, en wie op gsm en pc hetzelfde wil zien, koppelt een privé-repo op GitHub.' : 'Je bekijkt de demo. <a href="./">Open de echte hub</a> om zelf te beginnen.'}</p></div>`
-    : demo ? `<div class="panel inst">${beginTekst()}</div>`
+    : demo ? `<div class="panel inst">${verhuisd ? verhuisTekst() : beginTekst()}</div>`
     : `<div class="panel inst"><h2 class="h3">Je gegevens</h2><p>Alles staat enkel op dit toestel. ${kp?.echt ? `Je laatste kopie is van ${zonderDag(kp.d)}.` : 'Je hebt nog geen kopie.'}</p><p class="what">Een kopie is één bestand met alles erin. Terugzetten vult aan wat ontbreekt en wist niets.</p><div class="rijtje"><button class="kn vol" data-doe="kopie" data-f="kopie">Kopie bewaren</button>${terugKn}</div>${wisKn}</div>`;
   const laatst = koppel || forceerDemo ? `<div class="panel inst"><h2 class="h3">Reservekopie</h2><p class="what">Eén bestand met alles erin. Terugzetten vult aan wat ontbreekt en wist niets.</p><div class="rijtje"><button class="kn" data-doe="kopie">Kopie bewaren</button>${terugKn}</div>${demo ? '' : wisKn}</div>`
     : `<div class="panel inst"><h2 class="h3">Ook op een tweede toestel</h2><p>Op één toestel heb je dit niet nodig. Wil je op gsm en pc hetzelfde zien, dan bewaart de hub je gegevens in een privé-repo op je eigen GitHub. Daarvoor vraagt GitHub een sleutel.</p><details id="koppelen"${open ? ' open' : ''}><summary>Koppelen met GitHub</summary><ol><li><a href="${SLEUTEL}" target="_blank" rel="noopener noreferrer">Maak een sleutel op GitHub</a>. Kies bij Repository access voor “Only select repositories” en duid enkel <b>fitness-data</b> aan.</li><li>Kopieer de sleutel en plak hem hieronder. Hij blijft op dit toestel.</li></ol><form id="i-form"><label>Je naam op GitHub<input type="text" name="eigenaar" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(eig)}" required></label><label>Privé-repo<input type="text" name="repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="fitness-data" required></label><label>Sleutel<input type="password" name="sleutel" autocomplete="off" required></label><button class="kn vol">Koppelen</button><p class="fout" id="i-fout" role="alert" hidden></p></form></details></div>`;
