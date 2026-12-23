@@ -4,9 +4,16 @@ import { datum, plus, somSets, uur } from './reken.js';
 const r1 = x => Math.round(x * 10) / 10, kort = d => datum(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '');
 const svg = (b, h, in_, label) => `<svg viewBox="0 0 ${b} ${h}" width="${b}" height="${h}" role="img" aria-label="${label}">${in_}</svg>`;
 // Vloeiende lijn die nooit onder de basis duikt (monotone kubische interpolatie).
+const helling = p => { const n = p.length, s = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])); return p.map((_, i) => i === 0 ? s[0] : i === n - 1 ? s[n - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i])); };
+// Het hoogste punt van die lijn tussen twee plaatsen, zodat een label er altijd boven staat.
+function hoogst(p, van, tot) {
+  const m = helling(p); let top = Infinity;
+  for (let i = 1; i < p.length; i++) { const [a, ya] = p[i - 1], [b, yb] = p[i], h = b - a; for (let k = 0; k <= 12; k++) { const u = k / 12, x = a + u * h; if (x >= van && x <= tot) top = Math.min(top, ya * (1 + 2 * u) * (1 - u) ** 2 + yb * u * u * (3 - 2 * u) + h * (m[i - 1] * u * (1 - u) ** 2 + m[i] * u * u * (u - 1))); } }
+  return top;
+}
 function pad(p) {
   const n = p.length; if (n < 2) return n ? `M${p[0]}` : '';
-  const s = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])), m = p.map((_, i) => i === 0 ? s[0] : i === n - 1 ? s[n - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]));
+  const m = helling(p);
   return `M${r1(p[0][0])} ${r1(p[0][1])}` + p.slice(1).map((q, i) => { const h = (q[0] - p[i][0]) / 3; return `C${r1(p[i][0] + h)} ${r1(p[i][1] + m[i] * h)} ${r1(q[0] - h)} ${r1(q[1] - m[i + 1] * h)} ${r1(q[0])} ${r1(q[1])}`; }).join('');
 }
 /* Trendlijntje met net genoeg houvast: een open punt waar je begon, een stippellijn op die hoogte, en een vol punt waar je nu staat.
@@ -53,7 +60,7 @@ export function lijn(b, w, v, { kl, vorm, label, ref }) {
   const L = 4, R = 4, H = 214, on = 178, bo = 34, ok = v.map((y, i) => [i, y]).filter(p => p[1] != null); if (ok.length < 2) return '<p class="what">Hier komt een lijn zodra er twee metingen zijn.</p>';
   const n = w.length, x = i => L + i * (b - L - R) / (n - 1), l = ok.map(p => p[1]).concat(ref ?? []), lo = Math.min(...l), hi = Math.max(...l), sp = hi - lo || 1, y = q => on - 14 - (q - lo) / sp * (on - bo - 22), p = ok.map(([i, q]) => [x(i), y(q)]);
   const e = p.at(-1), f = p[0];
-  const boven = Math.min(...p.filter(q => q[0] > e[0] - 64).map(q => q[1])), stijgt = p[1][1] < f[1] - 1 && f[1] + 20 < on, voor = stijgt ? f[1] + 30 : Math.min(...p.filter((q, i) => i < 2 || q[0] < f[0] + 56).map(q => q[1]));
+  const boven = hoogst(p, e[0] - 52, e[0]), stijgt = p[1][1] < f[1] - 1 && f[1] + 20 < on, voor = stijgt ? f[1] + 30 : hoogst(p, f[0], f[0] + 48);
   return svg(b, H, `${ref != null ? `<path d="M${L} ${r1(y(ref))}H${b - R}" stroke="#3b3144" stroke-opacity=".28" stroke-dasharray="3 5"/>` : ''}<path d="${pad(p)}L${r1(e[0])} ${on}L${r1(f[0])} ${on}Z" fill="${kl}" fill-opacity=".14"/><path d="${pad(p)}" fill="none" stroke="${kl}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(e[0])}" cy="${r1(e[1])}" r="5.5" fill="${kl}" stroke="#fff" stroke-width="2"/><text class="s" x="${r1(e[0])}" y="${r1(boven - 13)}" text-anchor="end">${vorm(ok.at(-1)[1])}</text><text x="${r1(f[0])}" y="${r1(voor - 12)}">${vorm(ok[0][1])}</text>` + weekas(w, x, H - 6, b < 420 ? 5 : 4), label);
 }
 export { kort, uur };

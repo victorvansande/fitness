@@ -30,8 +30,8 @@ export function record(S, o) {
 /* Wanneer ging een oefening het laatst vooruit: de laatste keer dat je meer haalde dan je beste van de acht weken ervoor.
    Je mag dus elke training een max invullen, ook als hij gelijk blijft of eens lager ligt. */
 export function vooruit(S, o) {
-  const l = metingen(S, o); let d = l[0]?.d, keer = false;
-  for (let i = 1; i < l.length; i++) { const v = l.slice(0, i).filter(x => verschil(x.d, l[i].d) <= 56), top = Math.max(...(v.length ? v : [l[i - 1]]).map(x => e1(S, o, x.kg, x.h))); if (e1(S, o, l[i].kg, l[i].h) > top + 1e-6) { d = l[i].d; keer = true; } }
+  const l = metingen(S, o), k = l.map(x => e1(S, o, x.kg, x.h)); let d = l[0]?.d, keer = false, j = 0;
+  for (let i = 1; i < l.length; i++) { while (j < i - 1 && verschil(l[j].d, l[i].d) > 56) j++; if (k[i] > Math.max(...k.slice(j, i)) + 1e-6) { d = l[i].d; keer = true; } }
   return { d, keer, laatst: l.at(-1)?.d };
 }
 // Eerst herhalingen erbij, dan pas gewicht (Plotkin et al., 2022: beide werken).
@@ -131,14 +131,17 @@ export function advies(S, d) {
   if (gem < P.doel - .75) return { stand: 'gelijk', kop: 'Eerst je ritme.', reden: [`Je trainde de voorbije vier weken gemiddeld ${String(Math.round(gem * 10) / 10).replace('.', ',')} keer per week, bij een doel van ${P.doel}. Extra sets hebben pas zin als dat ritme er is.`] };
   const stil = {};
   // Stilstand telt enkel waar je onlangs nog een max invulde. Zonder cijfers weet de hub het niet, en dan zegt hij ook niets.
-  const V = P.actief.map(o => ({ o, g: OEF[o].g, ...vooruit(S, o) })).filter(v => v.d), recent = v => verschil(v.d, d) < 35;
+  const V = P.actief.filter(o => OEF[o]).map(o => ({ o, g: OEF[o].g, ...vooruit(S, o) })).filter(v => v.d), recent = v => verschil(v.d, d) < 35;
   for (const v of V) if (P.budget[v.g] && !recent(v) && verschil(v.laatst, d) < 35) (stil[v.g] ??= []).push(OEF[v.o].n);
   const loopt = V.filter(v => v.keer && recent(v)).length, vast = Object.keys(stil).filter(g => !V.some(v => v.g === g && recent(v)));
   if (vast.length) {
     const gw = maanden(S).filter(x => x.gewicht), eerder = gw.filter(x => verschil(x.id + '-01', (gw.at(-1)?.id || x.id) + '-01') >= 55).at(-1);
     if (vast.length >= 3 && eerder && gw.at(-1).gewicht - eerder.gewicht < .5) return { stand: 'gelijk', kop: 'Extra sets helpen hier weinig.', reden: [`Je komt trouw, maar ${rij(vast.map(g => naam(g).toLowerCase()))} staan al vijf weken stil en je gewicht ook. Dan is energie waarschijnlijk de rem.`] };
-    const g = vast.filter(x => (P.budget[x] || 0) < 16)[0];
-    if (g) return { stand: 'meer', kop: `Meer voor ${naam(g).toLowerCase()}.`, reden: [`Je komt trouw, en toch staat ${naam(g).toLowerCase()} al minstens vijf weken stil. Twee sets per week extra is dan een redelijke stap.`], doe: { g, n: P.budget[g] + 2 } };
+    // Een hoger weekplan heeft pas zin als je het huidige haalt (zelfde maat als het vinkje bij de golven: 90 %).
+    const deed = g => wk.reduce((a, w) => a + w.sets[g], 0) / (wk.length || 1), haalt = g => deed(g) >= .9 * P.budget[g], n = x => String(Math.round(x * 10) / 10).replace('.', ',');
+    const g = vast.find(x => haalt(x) && P.budget[x] < 16), k = vast.find(x => !haalt(x)), stil_ = g => `Je komt trouw, en toch ${/kuiten|schouders/.test(g) ? 'staan' : 'staat'} ${naam(g).toLowerCase()} al minstens vijf weken stil.`;
+    if (g) return { stand: 'meer', kop: `Meer voor ${naam(g).toLowerCase()}.`, reden: [`${stil_(g)} Twee sets per week extra is dan een redelijke stap.`], doe: { g, n: P.budget[g] + 2 } };
+    if (k) return { stand: 'gelijk', kop: `Haal eerst je sets voor ${naam(k).toLowerCase()}.`, reden: [`${stil_(k)} Je deed er de voorbije vier weken gemiddeld ${n(deed(k))} van je ${P.budget[k]} geplande sets.`] };
   }
   return { stand: 'gelijk', kop: 'Verander niets.', reden: [loopt ? `Je haalt je trainingen en ${loopt === 1 ? 'één oefening ging' : `${loopt} oefeningen gingen`} de voorbije vijf weken vooruit. Zolang dat zo is, hoeft er niets bij.` : 'Je haalt je trainingen. Vul bij elke training je max in, dan volgt de hub je vooruitgang.'] };
 }
@@ -146,10 +149,10 @@ export const uur = m => { const t = Math.round(m); return `${Math.floor(t / 60)}
 
 /* ---------- verloop ---------- */
 export function wekenreeks(S, d, n) { const m = maandag(d); return Array.from({ length: n }, (_, i) => { const w = week(S, plus(m, -7 * (n - 1 - i))); return { ...w, pauze: pauzeWeek(S, w.van) }; }); }
-// Kracht als index: elke oefening tegenover haar eerste meting, daarna het gemiddelde.
+// Kracht als index: elke oefening tegenover haar eerste meting, daarna het gemiddelde. Per week telt de beste waarde, zoals bij de lijntjes per oefening.
 export function index(S, weken) {
   const L = S.profiel.actief.map(o => [o, metingen(S, o)]).filter(([, l]) => l.length > 1);
-  return weken.map(w => { const v = L.map(([o, l]) => { const g = l.filter(x => x.d <= w.tot).at(-1); return g ? 100 * e1(S, o, g.kg, g.h) / e1(S, o, l[0].kg, l[0].h) : null; }).filter(x => x); return v.length >= Math.max(1, L.length / 2) ? v.reduce((a, b) => a + b, 0) / v.length : null; });
+  return weken.map(w => { const v = L.map(([o, l]) => { const g = l.filter(x => x.d <= w.tot), van = g.length && maandag(g.at(-1).d); return van ? 100 * Math.max(...g.filter(x => x.d >= van).map(x => e1(S, o, x.kg, x.h))) / e1(S, o, l[0].kg, l[0].h) : null; }).filter(x => x); return v.length >= Math.max(1, L.length / 2) ? v.reduce((a, b) => a + b, 0) / v.length : null; });
 }
 export function mijlpaal(S, m) {
   const g = nu(S, m.o), haal = x => g && (g.kg > x.kg || g.kg === x.kg && g.h >= x.h || metingen(S, m.o).some(y => y.kg > x.kg || y.kg === x.kg && y.h >= x.h));
