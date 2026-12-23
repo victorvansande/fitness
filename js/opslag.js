@@ -9,7 +9,7 @@ export const leeg = () => ({ v: 1, profiel: { ...structuredClone(PROFIEL), t: 0 
 /* Vult aan wat ontbreekt en laat weg wat de hub niet kan lezen: een beschadigde kopie mag de pagina niet blijvend breken.
    Een oefening die deze versie niet kent, blijft wel staan, want een nieuwere versie op een ander toestel kent ze misschien wel. */
 const ding = x => !!x && typeof x === 'object' && !Array.isArray(x), dag = d => /^\d{4}-\d\d-\d\d$/.test(d), cijfer = n => Number.isFinite(n) && n >= 0, cijfers = o => ding(o) && Object.values(o).every(cijfer);
-const KLOPT = { tr: x => dag(x.d) && (x.o == null || cijfers(x.o)) && (x.s == null || cijfers(x.s)), gw: x => typeof x.o === 'string' && (dag(x.d) || x.oud) && cijfer(x.kg) && cijfer(x.h), mnd: x => /^\d{4}-\d\d$/.test(x.id), pz: x => dag(x.van) && dag(x.tot) };
+const KLOPT = { tr: x => dag(x.d) && (x.o == null || cijfers(x.o)) && (x.s == null || cijfers(x.s)) && (x.min == null || cijfer(x.min)) && (x.hr == null || cijfer(x.hr)), gw: x => typeof x.o === 'string' && (dag(x.d) || x.oud) && cijfer(x.kg) && cijfer(x.h), mnd: x => /^\d{4}-\d\d$/.test(x.id) && (x.gewicht == null || cijfer(x.gewicht)), pz: x => dag(x.van) && dag(x.tot) };
 export function vul(d) {
   const L = leeg(); if (!ding(d)) return L;
   const lijst = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => ding(x) && typeof x.id === 'string' && (x.x || KLOPT[k](x))), P = ding(d.profiel) ? d.profiel : {}, p = { ...L.profiel, ...P, budget: { ...L.profiel.budget, ...(cijfers(P.budget) ? P.budget : {}) } };

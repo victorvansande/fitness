@@ -330,5 +330,5 @@ figcaption{font-size:15px;font-weight:500;color:var(--ink-2)}
 @media(forced-colors:active){
   .chips button[aria-pressed=true],.seg button[aria-pressed=true],.toc a[aria-current],.tandwiel[aria-current]{forced-color-adjust:none;background:Highlight;border-color:Highlight;color:HighlightText}
   .panel,.reeks,dialog,#toast{border:1px solid CanvasText}
-  svg text{fill:CanvasText}.tandwiel svg{stroke:currentColor}.tandwiel[aria-current] svg{stroke:HighlightText}
+  svg text{fill:CanvasText}svg text[stroke]{stroke:Canvas}.tandwiel svg{stroke:currentColor}.tandwiel[aria-current] svg{stroke:HighlightText}
 }

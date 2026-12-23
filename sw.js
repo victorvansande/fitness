@@ -15,7 +15,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(C), sleutel = e.request.mode === 'navigate' ? self.registration.scope : e.request, oud = await c.match(sleutel);
     if (oud && Date.now() < traag) return oud;
-    try { const r = await fetch(u.href, { cache: 'no-cache', signal: AbortSignal.timeout(oud ? 3000 : 20000) }); if (r.ok) e.waitUntil(c.put(sleutel, r.clone())); return r; }
+    // Pas antwoorden als het hele bestand binnen is: de tijdslimiet kapt ook een bestand af dat al onderweg is, en dan is er geen weg terug meer.
+    try { const r = await fetch(u.href, { cache: 'no-cache', signal: AbortSignal.timeout(oud ? 3000 : 20000) }), heel = new Response(await r.arrayBuffer(), { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || '' } }); if (r.ok) e.waitUntil(c.put(sleutel, heel.clone())); return heel; }
     catch (f) { if (!oud) throw f; traag = Date.now() + 15000; return oud; }
   })());
 });
