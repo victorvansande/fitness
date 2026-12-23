@@ -103,6 +103,13 @@ De nek, handen, voeten en scheenbenen blijven bleek: daarvoor telt de hub niets.
 De halter telt de weken waarin het doel gehaald is: elke volle week een schijf, elke vierde een grote. De animatie loopt één keer bij het openen, bij een nieuwe training en bij een tik op de kaart. Wie minder beweging vraagt aan zijn toestel, ziet meteen het eindbeeld. Een pauze breekt de reeks niet.
 
 Elke week telt met het doel dat toen gold. `profiel.doel` is het huidige doel, `profiel.doelen` bewaart de vroegere met de laatste week waarin ze golden (`doel()` en `nieuwDoel()` in `js/reken.js`). Een nieuw doel telt vanaf deze week, behalve als die al rond is en je de lat hoger legt: dan begint het maandag.
+
+## Letters
+
+Lettergroottes staan in `rem` en de breekpunten in `em`, zodat de hele pagina meegroeit met de letter die iemand in zijn browser instelt. De grafieken zijn in px getekend en schalen als geheel mee: wie een breedte meet, deelt ze door `letter()` (`js/grafiek.js`). Op een iPhone verandert de systeemletter hier niets aan.
+
+Het logo is effen koraal. Het verloop is voor het cijfer van de reeks.
+
 ## Fitbit
 
 De nieuwe export (Google Health) zet elke nacht er twee keer in: `STAGES` en `CLASSIC`. De tweede telt stilliggen mee en komt soms meer dan twee uur hoger uit, dus `STAGES` gaat voor. Activiteiten die het horloge zelf herkende en die nooit bevestigd zijn, tellen niet mee.

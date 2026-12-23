@@ -1,8 +1,10 @@
-// Grafieken als svg op ware grootte: de breedte wordt gemeten, zodat tekst op elk scherm 14 px blijft.
+// Grafieken als svg op ware grootte: de breedte wordt gemeten, zodat tekst op elk scherm 14 px blijft. De maat van het beeld staat in rem, dus bij een
+// grotere letter in de browser groeit de hele grafiek mee; wie een breedte meet, deelt ze daarom door letter().
 import { GROEPEN } from './data.js';
 import { datum, plus, somSets, uur } from './reken.js';
+export const letter = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 const r1 = x => Math.round(x * 10) / 10, kort = d => datum(d).toLocaleDateString('nl-BE', { day: 'numeric', month: 'short' }).replace('.', '');
-const svg = (b, h, in_, label) => `<svg viewBox="0 0 ${b} ${h}" width="${b}" height="${h}" role="img" aria-label="${label}">${in_}</svg>`;
+const svg = (b, h, in_, label) => `<svg viewBox="0 0 ${b} ${h}" width="${b / 16}rem" height="${h / 16}rem" role="img" aria-label="${label}">${in_}</svg>`;
 // Vloeiende lijn die nooit onder de basis duikt (monotone kubische interpolatie).
 const helling = p => { const n = p.length, s = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])); return p.map((_, i) => i === 0 ? s[0] : i === n - 1 ? s[n - 2] : s[i - 1] * s[i] <= 0 ? 0 : 2 * s[i - 1] * s[i] / (s[i - 1] + s[i])); };
 // Het hoogste punt van die lijn tussen twee plaatsen, zodat een label er altijd boven staat.
@@ -24,7 +26,7 @@ export function vonk(l) {
   for (const i of Object.keys(best).map(Number)) if (i > 0 && i < Math.floor(e[0] / 7)) w.push([i * 7 + 3.5, best[i]]);
   if (e[0] > 0) w.push(e);
   const B = 148, H = 44, v = w.map(p => p[1]), lo = Math.min(...v), hi = Math.max(...v), sp = Math.max(hi - lo, hi * .02) || 1, eind = w.at(-1)[0] || 1, y = q => hi - lo < 1e-9 ? H / 2 : H - 7 - (q - lo) / sp * (H - 14), p = w.map(([d, q]) => [6 + d / eind * (B - 12), y(q)]);
-  return `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" aria-hidden="true"><path d="M${w.length > 1 ? 13 : 6} ${r1(p[0][1])}H${B - 1}" class="v-nul"/>${p.length > 1 ? `<path d="${pad(p)}" class="v-lijn"/><circle cx="${r1(p.at(-1)[0])}" cy="${r1(p.at(-1)[1])}" r="4.6" class="v-nu"/>` : ''}<circle cx="6" cy="${r1(p[0][1])}" r="4" class="v-begin"/></svg>`;
+  return `<svg viewBox="0 0 ${B} ${H}" width="${B / 16}rem" height="${H / 16}rem" aria-hidden="true"><path d="M${w.length > 1 ? 13 : 6} ${r1(p[0][1])}H${B - 1}" class="v-nul"/>${p.length > 1 ? `<path d="${pad(p)}" class="v-lijn"/><circle cx="${r1(p.at(-1)[0])}" cy="${r1(p.at(-1)[1])}" r="4.6" class="v-nu"/>` : ''}<circle cx="6" cy="${r1(p[0][1])}" r="4" class="v-begin"/></svg>`;
 }
 const weekas = (w, x, y, elke, laatst = 'deze week') => w.map((k, i) => (w.length - 1 - i) % elke || i < w.length - 1 && x(w.length - 1) - x(i) < 104 ? '' : `<text x="${r1(x(i) < 24 ? 0 : x(i))}" y="${y}" text-anchor="${i === w.length - 1 ? 'end' : x(i) < 24 ? 'start' : 'middle'}"${i === w.length - 1 ? ' class="s"' : ''}>${i === w.length - 1 ? laatst : kort(k.van)}</text>`).join('');
 

@@ -2,7 +2,7 @@
 import { GROEPEN, LOS, KLEUR, OEF, SPIER, REDEN, GOED, MIN, PLAFOND, KENNIS, BRONNEN, KNELPUNT } from './data.js';
 import * as R from './reken.js';
 import * as O from './opslag.js';
-import { golf, kalender, lijn, vonk, kort } from './grafiek.js';
+import { golf, kalender, lijn, vonk, kort, letter } from './grafiek.js';
 import { demo as maakDemo } from './demo.js';
 import { VOOR, ACHTER, figuur, kleur } from './lichaam.js';
 
@@ -257,21 +257,22 @@ function tekenMijlpalen() {
 /* ---------- verloop ---------- */
 let breed = 0;
 function tekenVerloop() {
-  const smal = innerWidth < 640, max = smal ? 12 : 16, tr = R.trainingen(S), w = R.wekenreeks(S, vd, Math.min(max, Math.max(8, tr[0] ? Math.ceil(R.verschil(tr[0].d, vd) / 7) + 2 : 0))), ws = R.wekenreeks(S, vd, max), B = S.profiel.budget;
+  breed = innerWidth; if ($('#verloop').hidden) return;
+  const k1 = letter(), maat = (s, anders) => $(s).clientWidth / k1 || anders, smal = innerWidth / k1 < 640, max = smal ? 12 : 16, tr = R.trainingen(S), w = R.wekenreeks(S, vd, Math.min(max, Math.max(8, tr[0] ? Math.ceil(R.verschil(tr[0].d, vd) / 7) + 2 : 0))), ws = R.wekenreeks(S, vd, max), B = S.profiel.budget;
   // De golven tonen enkel volle weken: de lopende week lijkt anders elke maandag een instorting.
   const vol = R.datum(vd).getDay() ? w.slice(0, -1) : w, vier = vol.filter(k => !k.pauze && tr[0] && k.tot >= tr[0].d).slice(-4), gem = Object.fromEntries(GROEPEN.map(([g]) => [g, vier.length ? vier.reduce((a, k) => a + k.sets[g], 0) / vier.length : 0])), plan = GROEPEN.filter(([g]) => B[g]), haalt = plan.filter(([g]) => gem[g] >= .9 * B[g]).length;
   $('#ver-titel').textContent = !vier.length ? 'Sets per spiergroep' : haalt === plan.length ? 'Elke spiergroep haalt je weekplan' : `${haalt} van je ${plan.length} spiergroepen ${haalt === 1 ? 'haalt' : 'halen'} je weekplan`;
-  const e = $('#c-golf'), iets = vol.some(k => R.somSets(k.sets)), G = golf(e.clientWidth || 340, vol, B, gem); breed = innerWidth;
+  const e = $('#c-golf'), iets = vol.some(k => R.somSets(k.sets)), G = golf(maat('#c-golf', 340), vol, B, gem);
   $('#ver-lede').hidden = !iets; e.innerHTML = !iets ? '<div class="panel"><p>Na je eerste volle week komen hier negen golven, één per spiergroep.</p></div>' : G.html + `<details><summary>Toon de cijfers als tabel</summary><div style="overflow-x:auto" tabindex="0" role="region" aria-label="Sets per spiergroep, week per week"><table><thead><tr><th scope="col">Week van</th>${GROEPEN.map(g => `<th scope="col">${g[1]}</th>`).join('')}</tr></thead><tbody><tr><th scope="row">Je weekplan</th>${GROEPEN.map(([g]) => `<td>${B[g]}</td>`).join('')}</tr>${w.slice().reverse().map(k => `<tr><th scope="row">${kort(k.van)}</th>${GROEPEN.map(([g]) => `<td>${k.sets[g]}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   const s = e.querySelector('svg'), g = s?.querySelector('.lees'); let vorig = -1;
-  const wijs = ev => { const r = s.getBoundingClientRect(), px = (ev.clientX - r.left) * (e.clientWidth / r.width); let b = 0; vol.forEach((_, i) => { if (Math.abs(G.x(i) - px) < Math.abs(G.x(b) - px)) b = i; }); if (b !== vorig) { vorig = b; g.innerHTML = G.wijs(b); } g.removeAttribute('hidden'); };
+  const wijs = ev => { const r = s.getBoundingClientRect(), px = (ev.clientX - r.left) * (e.clientWidth / k1 / r.width); let b = 0; vol.forEach((_, i) => { if (Math.abs(G.x(i) - px) < Math.abs(G.x(b) - px)) b = i; }); if (b !== vorig) { vorig = b; g.innerHTML = G.wijs(b); } g.removeAttribute('hidden'); };
   if (iets) s.onpointermove = wijs; if (iets) s.onpointerdown = wijs; if (iets) s.onpointerleave = () => { g.innerHTML = ''; vorig = -1; };
-  $('#c-kalender').innerHTML = kalender($('#c-kalender').clientWidth || 300, w, tr, vd);
+  $('#c-kalender').innerHTML = kalender(maat('#c-kalender', 300), w, tr, vd);
   const ix = R.index(S, w), nu = ix.at(-1);
   $('#k-titel').textContent = nu ? (nu >= 100 ? `Je kracht: ${Math.round(nu - 100)} % hoger dan in het begin` : `Je kracht: ${Math.round(100 - nu)} % lager dan in het begin`) : 'Je kracht';
-  $('#c-kracht').innerHTML = lijn($('#c-kracht').clientWidth || 300, w, ix, { kl: '#6c589f', vorm: x => Math.round(x) + ' %', ref: 100, label: 'Gemiddelde kracht per week, begin is 100 procent' });
+  $('#c-kracht').innerHTML = lijn(maat('#c-kracht', 300), w, ix, { kl: '#6c589f', vorm: x => Math.round(x) + ' %', ref: 100, label: 'Gemiddelde kracht per week, begin is 100 procent' });
   const sl = ws.map(k => { const l = [0, 1, 2, 3, 4, 5, 6].map(i => S.sl[R.plus(k.van, i)]).filter(x => x); return l.length > 2 ? l.reduce((a, b) => a + b, 0) / l.length : null; }), heeft = sl.filter(x => x).length > 1; $('#slaap').hidden = !heeft;
-  if (heeft) { const l = sl.filter(x => x), m = l.reduce((a, b) => a + b, 0) / l.length; $('#s-titel').textContent = `Je slaapt gemiddeld ${R.uur(m)} per nacht`; $('#c-slaap').innerHTML = lijn($('#c-slaap').clientWidth || 300, ws, sl, { kl: '#8a6bb8', vorm: R.uur, label: 'Gemiddelde slaapduur per week' }); }
+  if (heeft) { const l = sl.filter(x => x), m = l.reduce((a, b) => a + b, 0) / l.length; $('#s-titel').textContent = `Je slaapt gemiddeld ${R.uur(m)} per nacht`; $('#c-slaap').innerHTML = lijn(maat('#c-slaap', 300), ws, sl, { kl: '#8a6bb8', vorm: R.uur, label: 'Gemiddelde slaapduur per week' }); }
 }
 
 /* ---------- maand ---------- */
@@ -375,7 +376,7 @@ const eigen = echt => { onthoudKopie(echt); begin(); teken(); if (location.hash 
 const DOE = {
   start() { nieuwConcept(vorm(vd, { start: Date.now() })); }, invullen() { nieuwConcept(vorm(vd)); },
   dag() { nieuwConcept(vorm(R.plus(vd, -1), { anders: 1 })); }, vul(b) { nieuwConcept(vorm(b.d, { anders: 1 })); location.hash = '#vandaag'; },
-  erbij(b) { const g = begin_(b.o, concept.d); concept.l.push({ o: b.o, n: vorigeKeer(b.o, concept.d).n || 3, h: g ? String(g.h) : '', kg: g ? nl(g.kg) : '' }); concept.open = b.o; hou(); tekenSessie(); const k = $('.oefk.open'), y = k.getBoundingClientRect().top - ($('header.nav').offsetHeight + 24); if (innerWidth < 900) scrollBy({ top: y, behavior: rust.matches ? 'instant' : 'smooth' }); k.querySelector('.okop button').focus({ preventScroll: true }); },
+  erbij(b) { const g = begin_(b.o, concept.d); concept.l.push({ o: b.o, n: vorigeKeer(b.o, concept.d).n || 3, h: g ? String(g.h) : '', kg: g ? nl(g.kg) : '' }); concept.open = b.o; hou(); tekenSessie(); const k = $('.oefk.open'), y = k.getBoundingClientRect().top - ($('header.nav').offsetHeight + 24); if (matchMedia('(max-width:56.25em)').matches) scrollBy({ top: y, behavior: rust.matches ? 'instant' : 'smooth' }); k.querySelector('.okop button').focus({ preventScroll: true }); },
   open(b) { concept.open = concept.open === b.o ? null : b.o; hou(); tekenSessie(); document.querySelector(`[data-f="open-${b.o}"]`).focus({ preventScroll: true }); },
   weg(b) { const i = concept.l.findIndex(x => x.o === b.o), [x] = concept.l.splice(i, 1); concept.open = null; hou(); tekenSessie(); toast(`${OEF[x.o].n} is eruit.`, () => { if (concept) { concept.l.splice(i, 0, x); hou(); tekenSessie(); } }); },
   stap(b) { const v = +b.v, x = concept.l.find(x => x.o === concept.open), i = $('#w' + v), st = v === 2 ? OEF[x.o].stap : 1, oud = getal(i.value); let n = oud == null ? (+b.n > 0 ? (v === 2 && OEF[x.o].lijf ? st : 10) : null) : Math.max(v === 2 ? 0 : 1, Math.min(v === 2 ? 500 : v ? 60 : 20, oud + +b.n * st)); i.value = n == null ? '' : nl(n); bij(v, i.value); },
