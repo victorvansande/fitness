@@ -43,6 +43,8 @@ Er is geen bouwstap: wat in de repo staat, staat online.
 
 ## Volgorde van de pagina
 
+Een hoofdstuk staat er pas als er iets in kan staan (`tekenHoofdstukken()`): wie begint, ziet enkel *Training* en *Gewichten*.
+
 De pagina volgt een bezoek aan de zaal: eerst de training, dan wat achterloopt, dan wat je de vorige keer haalde, en pas daarna de terugblik.
 
 1. **Training.** In rust staat *Start training* bovenaan, met de reeks eronder. Tijdens een training telt enkel het logboek: oefening aantikken, sets, max reps en kg bijstellen, en *Eindig training* (op gsm blijft die knop onderaan in beeld). Na het eindigen staat de reeks bovenaan, want dan verandert ze.
@@ -53,7 +55,7 @@ De pagina volgt een bezoek aan de zaal: eerst de training, dan wat achterloopt, 
 
 ## Training loggen
 
-Alles van een lopende training staat in een concept op het toestel (`fitness-concept-v1`), want Safari herlaadt een pagina die je tussen twee sets verlaat. Pas *Eindig training* schrijft weg: de training in `tr` (`o` sets per oefening, `s` per spiergroep) en elke max in `gw` (`oefening-datum`). De vorige keer staat al ingevuld; stond er die dag al een max, dan gaat die voor. Een training zonder oefeningen (uit Fitbit, of met *Enkel meetellen*) telt voor de week en wacht bovenaan op invullen.
+Alles van een lopende training staat in een concept op het toestel (`fitness-concept-v1`), want Safari herlaadt een pagina die je tussen twee sets verlaat. Pas *Eindig training* schrijft weg: de training in `tr` (`o` sets per oefening, `s` per spiergroep) en elke max in `gw` (`oefening-datum`). De vorige keer staat al ingevuld; stond er die dag al een max, dan gaat die voor. Via *Een andere dag invullen of aanpassen* open je elke dag, en daar kun je een training ook wissen: haar max gaat mee weg, en *Ongedaan maken* zet alles terug. Een training zonder oefeningen (uit Fitbit, of met *Enkel meetellen*) telt voor de week en wacht bovenaan op invullen.
 
 Omdat je elke keer een max mag noteren, ook een lagere, kijkt het advies met `vooruit()` naar de laatste keer dat je je beste van de acht weken ervoor overtrof.
 

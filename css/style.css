@@ -141,7 +141,7 @@ details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}
 .vond li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding:10px 0;border-top:1px solid var(--grid)}
 ul.vond{list-style:none;padding:0}
 
-.chapter{margin-top:112px}
+.chapter{margin-top:112px}#straks{margin-top:16px}
 .sec-head{max-width:46em;margin-bottom:28px;display:grid;gap:12px}
 .gw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .oef{border:0;text-align:start;background:var(--panel);border-radius:28px;padding:20px 22px 18px;display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:12px 16px;align-items:start;align-content:start;transition:background .2s}

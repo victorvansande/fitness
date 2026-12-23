@@ -83,7 +83,7 @@ function tekenSessie() {
   const kaartje = x => { const X = OEF[x.o], v = vorigeKeer(x.o, c.d); return c.open !== x.o
     ? `<li class="oefk" style="--k:${KLEUR[X.g]}"><button data-doe="open" data-o="${x.o}" data-f="open-${x.o}" aria-expanded="false"><span class="nm">${X.n}</span><span class="wat">${kort1(x)}</span></button></li>`
     : `<li class="oefk open" style="--k:${KLEUR[X.g]}"><div class="okop"><button data-doe="open" data-o="${x.o}" data-f="open-${x.o}" aria-expanded="true"><span class="nm">${X.n}</span></button><button class="kruis" data-doe="weg" data-o="${x.o}" aria-label="${X.n} uit deze training halen">${KRUIS}</button></div>${stap(0, 'Sets', x.n, 'Een set')}${stap(1, 'Max reps', x.h, 'Een herhaling')}${stap(2, X.lijf ? 'Extra kg' : X.kant ? 'Kg per hand' : 'Kg', x.kg, `${nl(X.stap)} kg`)}<p class="what">${v.n || v.g ? `Vorige keer: ${[v.n && meer(v.n, 'set', 'sets'), v.g && prest(x.o, v.g.kg, v.g.h)].filter(Boolean).join(', ')}.` : zoek('gw', `${x.o}-${c.d}`) ? 'Deze max noteerde je al op die dag.' : `Je eerste keer. Vul de beste set van ${c.d === vd ? 'vandaag' : 'die dag'} in.`}</p></li>`; };
-  e.innerHTML = `<div class="log">${c.anders ? `<div class="datum"><label class="lab" for="s-d">Dag</label><input id="s-d" type="date" max="${vd}" value="${c.d}"></div>` : ''}${c.l.length ? `<ol class="oefl">${c.l.map(kaartje).join('')}</ol>` : ''}</div>
+  e.innerHTML = `<div class="log">${c.anders ? `<div class="datum"><label class="lab" for="s-d">Dag</label><input id="s-d" type="date" max="${vd}" value="${c.d}"></div>` : ''}${c.l.length ? `<ol class="oefl">${c.l.map(kaartje).join('')}</ol>` : ''}${!c.start && training(c.d) ? '<button class="link" data-doe="dag-weg" data-f="dag-weg">Wis deze training</button>' : ''}</div>
   <div class="panel kies"><h2>${c.l.length ? 'Volgende oefening' : c.start ? 'Waarmee begin je?' : 'Wat deed je?'}</h2>${over.length ? `<div class="knoppen">${over.map(o => { const g = begin_(o, c.d); return `<button data-doe="erbij" data-o="${o}" data-f="erbij-${o}" style="--k:${KLEUR[OEF[o].g]}"${op.has(OEF[o].g) ? ' class="op"' : ''}><span class="nm">${OEF[o].n}</span><small>${g ? prest(o, g.kg, g.h) : 'nog geen max'}</small></button>`; }).join('')}</div>` : '<p class="what">Al je oefeningen staan in deze training.</p>'}${stippel ? '<p class="what sleutel"><i aria-hidden="true"></i>Kreeg deze week nog weinig</p>' : ''}<button class="link" data-doe="kies" data-f="kies2">Oefening toevoegen of wegdoen</button></div>
   ${c.start ? opwarming() : ''}<div class="eind">${c.l.length ? `<button class="kn vol groot" data-doe="eindig" data-f="eindig">${c.start ? `${VINK}Eindig training` : 'Bewaren'}</button>` : '<button class="link" data-doe="eindig" data-f="eindig">Enkel meetellen, de oefeningen vul ik later in</button>'}</div>`;
   tekenKop();
@@ -108,6 +108,12 @@ function eindig() {
   bewaar(zin, () => { terug.reverse().forEach(f => f()); concept = c; hou(); bewaar(); }); scrollTo({ top: 0, behavior: rust.matches ? 'instant' : 'smooth' });
 }
 
+// Een training wissen neemt de max van haar oefeningen op die dag mee.
+function wisTraining(d) {
+  const t = training(d), gw = Object.keys(t.o || {}).map(o => zoek('gw', `${o}-${d}`)).filter(Boolean); wis('tr', t.id); gw.forEach(g => wis('gw', g.id));
+  bewaar(d === vd ? 'Gewist.' : `Je training van ${zonderDag(d)} is gewist.`, () => { zet('tr', t); gw.forEach(g => zet('gw', g)); bewaar('Teruggezet.'); });
+}
+
 /* ---------- vandaag ----------
    Drie standen. Rust: starten staat bovenaan, met de reeks eronder. Bezig: enkel het logboek telt. Klaar: eerst de reeks, als beloning. */
 const rust = matchMedia('(prefers-reduced-motion:reduce)');
@@ -121,11 +127,11 @@ function tekenVandaag() {
     $('#v-lede').textContent = t ? '' : open ? `${open.min ? `Ze duurde ${open.min} minuten. ` : ''}Vul nog aan welke oefeningen je deed.` : pauze ? 'Train je toch, dan telt dat gewoon mee.'
       : over <= 0 ? (w.n > doel ? 'Je deed al meer dan je doel. Rusten kost je niets.' : 'Een extra training is een bonus.')
       : a.stand === 'minder' || a.stand === 'start' ? `${a.kop} ${a.reden[0]}` : over > rest + 1 ? 'Dat lukt deze week niet meer helemaal. Doe wat past, de rest valt gewoon weg.' : '';
-    $('#v-doe').innerHTML = t ? '' : `<button class="kn vol groot" data-doe="${open ? 'invullen' : 'start'}" data-f="start">${open ? 'Vul je oefeningen in' : 'Start training'}</button><button class="link" data-doe="dag" data-f="dag">Een andere dag invullen</button>`;
+    $('#v-doe').innerHTML = t ? '' : `<button class="kn vol groot" data-doe="${open ? 'invullen' : 'start'}" data-f="start">${open ? 'Vul je oefeningen in' : 'Start training'}</button><button class="link" data-doe="dag" data-f="dag">Een andere dag invullen of aanpassen</button>`;
   } else { $('#v-lede').textContent = ''; $('#v-doe').innerHTML = ''; }
   $('#v-lede').hidden = !$('#v-lede').textContent;
   const k = $('#klaar'); k.hidden = nu !== 'klaar';
-  if (nu === 'klaar') k.innerHTML = `<h2>Vandaag</h2><ul class="uit">${Object.entries(R.oefSets(S, t)).filter(([o]) => OEF[o]).sort((a, b) => volg(a[0]) - volg(b[0])).map(([o, n]) => { const g = zoek('gw', `${o}-${vd}`), rec = g && R.record(S, o)?.id === g.id && R.metingen(S, o).length > 1; return `<li><span><b>${OEF[o].n}</b>${g ? `<small>Max ${prest(o, g.kg, g.h)}${rec ? ', een record' : ''}</small>` : ''}</span><em>${nl(n)}<small> ${n === 1 ? 'set' : 'sets'}</small></em></li>`; }).join('')}</ul><div class="rijtje"><button class="kn" data-doe="invullen" data-f="aanpassen">Aanpassen</button><button class="kn" data-doe="tik-weg" data-f="weg">Wissen</button><button class="link" data-doe="dag" data-f="dag">Een andere dag invullen</button></div>`;
+  if (nu === 'klaar') k.innerHTML = `<h2>Vandaag</h2><ul class="uit">${Object.entries(R.oefSets(S, t)).filter(([o]) => OEF[o]).sort((a, b) => volg(a[0]) - volg(b[0])).map(([o, n]) => { const g = zoek('gw', `${o}-${vd}`), rec = g && R.record(S, o)?.id === g.id && R.metingen(S, o).length > 1; return `<li><span><b>${OEF[o].n}</b>${g ? `<small>Max ${prest(o, g.kg, g.h)}${rec ? ', een record' : ''}</small>` : ''}</span><em>${nl(n)}<small> ${n === 1 ? 'set' : 'sets'}</small></em></li>`; }).join('')}</ul><div class="rijtje"><button class="kn" data-doe="invullen" data-f="aanpassen">Aanpassen</button><button class="kn" data-doe="tik-weg" data-f="weg">Wissen</button><button class="link" data-doe="dag" data-f="dag">Een andere dag invullen of aanpassen</button></div>`;
   const wacht = concept ? [] : R.trainingen(S).filter(t => !heeft(t) && t.d < vd && t.d >= R.plus(vd, -21)).reverse(), W = $('#wacht'); W.hidden = !wacht.length;
   W.innerHTML = `<h2 class="h3">${wacht.length > 1 ? 'Deze trainingen wachten' : 'Deze training wacht'} nog op je oefeningen</h2><ul class="vond">${wacht.map(t => `<li><span>${hoofd(lang(t.d))}${t.min ? `, ${t.min} minuten` : ''}</span><button class="kn" data-doe="vul" data-d="${esc(t.d)}" data-f="vul-${esc(t.d)}">Invullen</button></li>`).join('')}</ul>`;
   tekenReeks();
@@ -180,6 +186,14 @@ async function leesFitbit(bestanden) {
   }
 }
 
+/* ---------- hoofdstukken ----------
+   Een hoofdstuk staat er pas als er iets in kan staan. Wie begint, ziet dus enkel zijn training en zijn oefeningen, en geen rij nullen. */
+function tekenHoofdstukken() {
+  const tr = R.trainingen(S), aan = { lichaam: tr.some(heeft), mijlpalen: tr.length || S.gw.some(g => !g.x) || S.profiel.mijlpalen.length, verloop: tr.length, maand: tr.length || R.maanden(S).length || S.slt || vondst };
+  for (const k in aan) { $('#' + k).hidden = !aan[k]; $(`.toc a[href="#${k}"]`).hidden = !aan[k]; }
+  $('#straks').hidden = !!tr.length; $('#straks .link').hidden = !!aan.maand;
+}
+
 /* ---------- lichaam: wat is getraind, wat loopt achter ----------
    De kleur zegt hoeveel sets een spier echt kreeg, op een vaste maat uit onderzoek. De stippellijn zegt wat achterloopt op je eigen weekplan. */
 let dagen = 7, spier = null;
@@ -202,7 +216,7 @@ function tekenLichaam() {
 
 /* ---------- gewichten ---------- */
 function tekenGewichten() {
-  $('#gew-lede').hidden = !S.profiel.actief.some(o => R.nu(S, o)); $('#gw').innerHTML = [...GROEPEN, LOS].flatMap(([g]) => S.profiel.actief.filter(o => OEF[o]?.g === g)).map(o => {
+  const iets = S.profiel.actief.some(o => R.nu(S, o)); $('#gew-lede').hidden = !iets; $('#gew-leeg').hidden = iets; $('#gw').innerHTML = [...GROEPEN, LOS].flatMap(([g]) => S.profiel.actief.filter(o => OEF[o]?.g === g)).map(o => {
     const n = R.nu(S, o), v = R.volgende(S, o), l = R.metingen(S, o), X = OEF[o]; if (!n) return `<button class="oef leeg-o" data-doe="oef" data-o="${o}" data-f="oef-${o}" style="--k:${KLEUR[X.g]}"><span class="nm">${X.n}</span><span class="st">Nog geen max</span></button>`;
     const p = Math.round(100 * R.e1(S, o, n.kg, n.h) / R.e1(S, o, l[0].kg, l[0].h) - 100), een = l.length < 2 || l[0].d === n.d;
     return `<button class="oef" data-doe="oef" data-o="${o}" data-f="oef-${o}" style="--k:${KLEUR[X.g]}"><span class="nm">${X.n}</span><span class="li"><span class="w">${X.lijf && !n.kg ? `${n.h}<small> herhalingen</small>` : `${n.h}<small> × </small>${X.lijf ? '+' : ''}${nl(n.kg)}<small> kg</small>`}</span><span class="st">Hierna ${prest(o, v.kg, v.h)}</span></span><span class="tr">${vonk(l.map(x => [R.verschil(l[0].d, x.d), R.e1(S, o, x.kg, x.h)]))}<span class="as"><span>${een ? 'je begin' : prest(o, l[0].kg, l[0].h)}<br>${kort(l[0].d)}</span>${een ? '' : `<span><b>${p > 0 ? '+' : p < 0 ? '−' : ''}\u00a0${Math.abs(p)}\u00a0%</b><br>${n.d === vd ? 'vandaag' : kort(n.d)}</span>`}</span></span></button>`;
@@ -328,7 +342,7 @@ $('#venster').addEventListener('close', () => { if (terugFocus) document.querySe
 /* ---------- tekenen ---------- */
 function teken() {
   const f = document.activeElement?.dataset?.f;
-  tekenVandaag(); tekenLichaam(); tekenGewichten(); tekenMijlpalen(); tekenOverzicht(); tekenFitbit(); if (!$('#w-hub').hidden) tekenVerloop(); tekenMaand(); tekenBewaar(); tekenInst();
+  tekenHoofdstukken(); tekenVandaag(); tekenLichaam(); tekenGewichten(); tekenMijlpalen(); tekenOverzicht(); tekenFitbit(); if (!$('#w-hub').hidden) tekenVerloop(); tekenMaand(); tekenBewaar(); tekenInst();
   if (f && !$('#venster').open) document.querySelector(`[data-f="${CSS.escape(f)}"]`)?.focus({ preventScroll: true });
 }
 const BLAD = ['kennis', 'instellingen'];
@@ -348,7 +362,7 @@ function vraagKoppel(c) {
     $('#k-nee').onclick = dicht; $('#k-ja').onclick = async e => { e.target.disabled = true; try { await koppelMet(c); dicht(); toast('Dit toestel is gekoppeld.'); } catch (x) { $('#k-fout').hidden = false; $('#k-fout').textContent = (FOUT[x.soort] || 'Koppelen lukt niet') + '.'; e.target.disabled = false; } }; });
 }
 function actief(vast) {
-  let h = vast; if (!h) { h = 'vandaag'; for (const s of document.querySelectorAll('#w-hub>section')) if (s.getBoundingClientRect().top < innerHeight * .4) h = s.id; if (scrollY + innerHeight > document.documentElement.scrollHeight - 4) h = 'maand'; }
+  let h = vast; if (!h) { h = 'vandaag'; const l = [...document.querySelectorAll('#w-hub>section:not([hidden])')]; for (const s of l) if (s.getBoundingClientRect().top < innerHeight * .4) h = s.id; if (scrollY > 0 && scrollY + innerHeight > document.documentElement.scrollHeight - 4) h = l.at(-1).id; }
   document.querySelectorAll('.toc a,.tandwiel').forEach(a => { const aan = a.hash === '#' + h; if (aan === a.hasAttribute('aria-current')) return; aan ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (aan && a.parentElement.id === 'toc') { const n = a.parentElement; n.scrollTo({ left: a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.clientWidth / 2, behavior: 'smooth' }); } });
 }
 let wacht; addEventListener('scroll', () => { if (!wacht) wacht = requestAnimationFrame(() => { wacht = 0; if (!$('#w-hub').hidden) actief(); }); }, { passive: true });
@@ -366,9 +380,9 @@ const DOE = {
   weg(b) { const i = concept.l.findIndex(x => x.o === b.o), [x] = concept.l.splice(i, 1); concept.open = null; hou(); tekenSessie(); toast(`${OEF[x.o].n} is eruit.`, () => { if (concept) { concept.l.splice(i, 0, x); hou(); tekenSessie(); } }); },
   stap(b) { const v = +b.v, x = concept.l.find(x => x.o === concept.open), i = $('#w' + v), st = v === 2 ? OEF[x.o].stap : 1, oud = getal(i.value); let n = oud == null ? (+b.n > 0 ? (v === 2 && OEF[x.o].lijf ? st : 10) : null) : Math.max(v === 2 ? 0 : 1, Math.min(v === 2 ? 500 : v ? 60 : 20, oud + +b.n * st)); i.value = n == null ? '' : nl(n); bij(v, i.value); },
   annuleer() { const c = concept; concept = null; hou(); teken(); if (c.l.length) toast('Niets bewaard.', () => { concept = c; hou(); teken(); }); }, eindig,
-  'tik-weg'() { const t = training(vd), gw = Object.keys(t.o || {}).map(o => zoek('gw', `${o}-${vd}`)).filter(Boolean); wis('tr', t.id); gw.forEach(g => wis('gw', g.id)); bewaar('Gewist.', () => { zet('tr', t); gw.forEach(g => zet('gw', g)); bewaar('Teruggezet.'); }); },
+  'tik-weg'() { wisTraining(vd); }, 'dag-weg'() { const d = concept.d; concept = null; hou(); wisTraining(d); scrollTo({ top: 0, behavior: 'instant' }); $('#v-titel').focus({ preventScroll: true }); },
   reeks() { speel = 'alles'; tekenReeks(); }, meer(b) { const oud = S.profiel.budget; profiel({ budget: { ...oud, [b.g]: +b.n } }); bewaar(`${R.naam(b.g)} staat op ${b.n} sets per week.`, () => { profiel({ budget: oud }); bewaar(); }); },
-  async fitbit() { const f = await kiesBestand('.zip,.json,.csv', true); if (f.length) { $('#fitbit p').textContent = 'Even lezen.'; leesFitbit(f); } },
+  async fitbit() { const f = await kiesBestand('.zip,.json,.csv', true); if (!f.length) return; const weg = $('#maand').hidden; $('#fitbit p').textContent = 'Even lezen.'; await leesFitbit(f); if (weg) { tekenHoofdstukken(); $('#fitbit').scrollIntoView({ block: 'center', behavior: 'instant' }); } },
   vond(b) { const k = vondst.nieuw.find(x => x.id === b.id); vondst.nieuw = vondst.nieuw.filter(x => x !== k); vondst.tekst = 'Alles is aangevuld.'; zet('tr', { id: 't' + k.d, d: k.d, s: {}, min: k.min, ...(k.hr ? { hr: k.hr } : {}), bron: 'fitbit' }); bewaar('Toegevoegd. Vul bovenaan nog je oefeningen in.', terugNaar('tr', 't' + k.d)); },
   soort(b) { profiel({ soorten: [...(S.profiel.soorten || []), b.s] }); const f = vondst.f; const nieuw = f.tr.filter(t => t.soort === b.s && t.min >= 20 && t.d >= R.plus(vd, -120) && !training(t.d)).reverse(); vondst = { f, nieuw, tekst: 'Er ontbreekt niets.' }; bewaar(); },
   spier(b) { spier = b.g; tekenLichaam(); }, dagen(b) { dagen = +b.n; teken(); },
